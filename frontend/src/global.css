@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@import "@fontsource/playfair-display/400.css";
+@import "@fontsource/playfair-display/500.css";
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+@import "@fontsource/inter/300.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+
+@layer base {
+  :root {
+    --background: 40 33% 98%;
+    --foreground: 220 30% 18%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 30% 18%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 30% 18%;
+
+    --primary: 42 50% 59%;
+    --primary-foreground: 220 30% 12%;
+
+    --secondary: 220 35% 22%;
+    --secondary-foreground: 40 33% 98%;
+
+    --muted: 40 20% 94%;
+    --muted-foreground: 220 15% 45%;
+
+    --accent: 220 35% 22%;
+    --accent-foreground: 40 33% 98%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 40 20% 88%;
+    --input: 40 20% 88%;
+    --ring: 42 50% 59%;
+
+    --radius: 0.5rem;
+
+    /* Custom design tokens */
+    --gold: 42 50% 59%;
+    --gold-light: 42 60% 75%;
+    --gold-dark: 42 45% 45%;
+    --navy: 220 35% 22%;
+    --navy-light: 220 30% 35%;
+    --cream: 40 33% 98%;
+    --cream-dark: 40 25% 92%;
+    --burgundy: 348 60% 35%;
+
+    /* Gradients */
+    --gradient-gold: linear-gradient(135deg, hsl(42 50% 59%) 0%, hsl(42 45% 45%) 100%);
+    --gradient-navy: linear-gradient(135deg, hsl(220 35% 22%) 0%, hsl(220 30% 35%) 100%);
+    --gradient-hero: linear-gradient(180deg, hsla(220, 35%, 22%, 0.85) 0%, hsla(220, 35%, 22%, 0.6) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(40 25% 97%) 100%);
+
+    /* Shadows */
+    --shadow-sm: 0 2px 8px -2px hsla(220, 30%, 18%, 0.08);
+    --shadow-md: 0 8px 24px -8px hsla(220, 30%, 18%, 0.12);
+    --shadow-lg: 0 16px 48px -12px hsla(220, 30%, 18%, 0.15);
+    --shadow-gold: 0 8px 32px -8px hsla(42, 50%, 59%, 0.35);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 220 30% 10%;
+    --foreground: 40 33% 98%;
+
+    --card: 220 30% 14%;
+    --card-foreground: 40 33% 98%;
+
+    --popover: 220 30% 14%;
+    --popover-foreground: 40 33% 98%;
+
+    --primary: 42 50% 59%;
+    --primary-foreground: 220 30% 12%;
+
+    --secondary: 220 25% 25%;
+    --secondary-foreground: 40 33% 98%;
+
+    --muted: 220 25% 18%;
+    --muted-foreground: 40 15% 65%;
+
+    --accent: 42 50% 59%;
+    --accent-foreground: 220 30% 12%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 25% 20%;
+    --input: 220 25% 20%;
+    --ring: 42 50% 59%;
+
+    --sidebar-background: 220 30% 10%;
+    --sidebar-foreground: 40 33% 98%;
+    --sidebar-primary: 42 50% 59%;
+    --sidebar-primary-foreground: 220 30% 12%;
+    --sidebar-accent: 220 25% 18%;
+    --sidebar-accent-foreground: 40 33% 98%;
+    --sidebar-border: 220 25% 20%;
+    --sidebar-ring: 42 50% 59%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+  }
+}
+
+@layer utilities {
+  .text-gradient-gold {
+    background: linear-gradient(135deg, hsl(var(--gold)) 0%, hsl(var(--gold-dark)) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-gradient-gold {
+    background: var(--gradient-gold);
+  }
+
+  .bg-gradient-navy {
+    background: var(--gradient-navy);
+  }
+
+  .bg-gradient-hero {
+    background: var(--gradient-hero);
+  }
+
+  .shadow-gold {
+    box-shadow: var(--shadow-gold);
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s linear infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
