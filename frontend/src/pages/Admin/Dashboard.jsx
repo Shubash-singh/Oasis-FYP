@@ -1,333 +1,298 @@
-import { useState } from "react"
-import { 
-  Users, 
-  Home, 
-  TrendingUp, 
-  AlertCircle, 
-  Calendar, 
-  DollarSign,
-  LayoutDashboard,
-  Hotel,
-  BookOpen,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Bell,
-  Search
-} from "lucide-react"
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts"
+import { useEffect, useState } from "react";
+import { BedDouble, CalendarDays, Users, DollarSign, TrendingUp, Clock, User, LogOut, Settings } from "lucide-react";
+import { format } from "date-fns";
+import { NotificationDropdown } from "../../components/admin/NotificationDropdown";
+import { AdminSidebar } from "../../components/admin/AdminSidebar";
 
-const Dashboard = () => {
+export default function AdminDashboard() {
+  const [stats, setStats] = useState({
+    totalRooms: 0,
+    totalBookings: 0,
+    totalGuests: 0,
+    totalRevenue: 0,
+    occupancyRate: 0,
+    pendingCheckIns: 0,
+  });
+  const [recentBookings, setRecentBookings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const chartData = [
-    { month: "Jan", revenue: 4000, bookings: 24 },
-    { month: "Feb", revenue: 3000, bookings: 18 },
-    { month: "Mar", revenue: 2000, bookings: 12 },
-    { month: "Apr", revenue: 2780, bookings: 22 },
-    { month: "May", revenue: 1890, bookings: 14 },
-    { month: "Jun", revenue: 2390, bookings: 20 },
-  ]
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const mockStats = {
+          totalRooms: 25,
+          totalBookings: 48,
+          totalGuests: 35,
+          totalRevenue: 45600,
+          occupancyRate: 72,
+          pendingCheckIns: 5,
+        };
 
-  const recentBookings = [
-    { name: "John Doe", room: "Deluxe Ocean View", date: "2025-01-10", status: "Confirmed" },
-    { name: "Sarah Smith", room: "Mountain Suite", date: "2025-01-09", status: "Confirmed" },
-    { name: "Mike Johnson", room: "Urban Penthouse", date: "2025-01-08", status: "Pending" },
-    { name: "Emma Wilson", room: "Tropical Bungalow", date: "2025-01-07", status: "Confirmed" },
-  ]
+        const mockBookings = [
+          {
+            id: "1",
+            guest_name: "John Doe",
+            room_number: "101",
+            check_in: "2025-02-10",
+            check_out: "2025-02-15",
+            status: "confirmed",
+            total_amount: 850,
+          },
+          {
+            id: "2",
+            guest_name: "Jane Smith",
+            room_number: "205",
+            check_in: "2025-02-08",
+            check_out: "2025-02-12",
+            status: "checked_in",
+            total_amount: 1200,
+          },
+          {
+            id: "3",
+            guest_name: "Mike Johnson",
+            room_number: "310",
+            check_in: "2025-02-05",
+            check_out: "2025-02-08",
+            status: "checked_out",
+            total_amount: 950,
+          },
+          {
+            id: "4",
+            guest_name: "Sarah Williams",
+            room_number: "412",
+            check_in: "2025-02-12",
+            check_out: "2025-02-18",
+            status: "pending",
+            total_amount: 1500,
+          },
+          {
+            id: "5",
+            guest_name: "David Brown",
+            room_number: "203",
+            check_in: "2025-02-09",
+            check_out: "2025-02-11",
+            status: "confirmed",
+            total_amount: 600,
+          },
+        ];
 
-  const sidebarItems = [
-    { icon: LayoutDashboard, label: "Dashboard", active: true },
-    { icon: Hotel, label: "Rooms", active: false },
-    { icon: BookOpen, label: "Bookings", active: false },
-    { icon: Users, label: "Guests", active: false },
-    { icon: TrendingUp, label: "Analytics", active: false },
-    { icon: Settings, label: "Settings", active: false },
-  ]
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        setStats(mockStats);
+        setRecentBookings(mockBookings);
+      } catch (error) {
+        console.error("Error fetching dashboard data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "confirmed":
+        return "bg-blue-50 text-blue-700 border-blue-200";
+      case "checked_in":
+        return "bg-green-50 text-green-700 border-green-200";
+      case "checked_out":
+        return "bg-gray-50 text-gray-700 border-gray-200";
+      case "pending":
+        return "bg-yellow-50 text-yellow-700 border-yellow-200";
+      case "cancelled":
+        return "bg-red-50 text-red-700 border-red-200";
+      default:
+        return "bg-gray-50 text-gray-700 border-gray-200";
+    }
+  };
+
+  const handleLogout = () => {
+    console.log("Logging out...");
+    window.location.href = "/auth";
+  };
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="flex h-screen bg-gray-50">
       {/* Sidebar */}
-      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 transform transition-transform duration-300 translate-x-0`}>
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="p-6 border-b border-slate-200">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-900">
-                Oasis <span className="text-amber-600">Gateway</span>
-              </h2>
-              <button 
-                onClick={() => setSidebarOpen(false)}
-                className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
-              >
-                <X size={20} />
-              </button>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
-            {sidebarItems.map((item, idx) => (
-              <button
-                key={idx}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  item.active
-                    ? "bg-amber-50 text-amber-600"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                <item.icon size={20} />
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* User Profile */}
-          <div className="p-4 border-t border-slate-200">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
-              <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-amber-600 rounded-full flex items-center justify-center text-white font-semibold">
-                AD
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-slate-900">Admin User</p>
-                <p className="text-xs text-slate-600">admin@hotel.com</p>
-              </div>
-            </div>
-            <button className="w-full mt-3 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
-              <LogOut size={20} />
-              Logout
-            </button>
-          </div>
-        </div>
-      </aside>
+ <AdminSidebar activePage="dashboard" />
 
 
       {/* Main Content */}
-      <div className="flex-1 ml-64 overflow-auto">
-        {/* Top Bar */}
-        <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-6 py-4">
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <header className="bg-white border-b border-gray-200 px-8 py-4">
           <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold text-gray-800">Dashboard</h2>
+              <p className="text-sm text-gray-500 mt-1">Welcome back! Here's what's happening today.</p>
+            </div>
+
             <div className="flex items-center gap-4">
-              <button 
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
-              >
-                <Menu size={24} />
+              <NotificationDropdown />
+              <button className="flex items-center gap-3 px-4 py-2 hover:bg-gray-100 rounded-lg">
+                <div className="w-8 h-8 bg-[#C9A962] rounded-full flex items-center justify-center">
+                  <User size={16} className="text-white" />
+                </div>
+                <span className="text-sm font-medium text-gray-700">Admin</span>
               </button>
-              <div className="relative hidden md:block">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  className="pl-10 pr-4 py-2 w-64 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
+            </div>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="flex-1 overflow-y-auto p-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-3 gap-6 mb-8">
+            {/* Total Rooms */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Total Rooms</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalRooms}</p>
+                </div>
+                <div className="p-3 bg-indigo-50 rounded-lg">
+                  <BedDouble className="text-indigo-600" size={24} />
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <button className="p-2 hover:bg-slate-100 rounded-lg relative">
-                <Bell size={20} className="text-slate-600" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </button>
-              <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-amber-600 rounded-full flex items-center justify-center text-white font-semibold">
-                AD
+
+            {/* Total Bookings */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Total Bookings</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalBookings}</p>
+                </div>
+                <div className="p-3 bg-blue-50 rounded-lg">
+                  <CalendarDays className="text-blue-600" size={24} />
+                </div>
+              </div>
+            </div>
+
+            {/* Total Guests */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Total Guests</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{stats.totalGuests}</p>
+                </div>
+                <div className="p-3 bg-purple-50 rounded-lg">
+                  <Users className="text-purple-600" size={24} />
+                </div>
+              </div>
+            </div>
+
+            {/* Total Revenue */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Total Revenue</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">
+                    ${stats.totalRevenue.toLocaleString()}
+                  </p>
+                </div>
+                <div className="p-3 bg-green-50 rounded-lg">
+                  <DollarSign className="text-green-600" size={24} />
+                </div>
+              </div>
+            </div>
+
+            {/* Occupancy Rate */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Occupancy Rate</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{stats.occupancyRate}%</p>
+                </div>
+                <div className="p-3 bg-orange-50 rounded-lg">
+                  <TrendingUp className="text-orange-600" size={24} />
+                </div>
+              </div>
+            </div>
+
+            {/* Pending Check-ins */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Pending Check-ins</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{stats.pendingCheckIns}</p>
+                </div>
+                <div className="p-3 bg-yellow-50 rounded-lg">
+                  <Clock className="text-yellow-600" size={24} />
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Dashboard Content */}
-        <div className="p-6 md:p-8">
-          <div className="max-w-7xl mx-auto space-y-6">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
-                Dashboard Overview
-              </h1>
-              <p className="text-slate-600">Welcome back! Here's what's happening today.</p>
+          {/* Recent Bookings */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className="px-6 py-5 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">Recent Bookings</h3>
             </div>
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-4 gap-4 md:gap-6">
-              {/* Total Users */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
-                    <Users className="text-blue-600" size={24} />
-                  </div>
+            <div className="p-6">
+              {isLoading ? (
+                <div className="text-center py-12">
+                  <div className="inline-block w-8 h-8 border-4 border-[#C9A962] border-t-transparent rounded-full animate-spin"></div>
+                  <p className="text-gray-500 mt-4">Loading...</p>
                 </div>
-                <p className="text-slate-600 text-sm font-medium mb-1">Total Users</p>
-                <p className="text-3xl font-bold text-slate-900 mb-2">1,248</p>
-                <p className="text-green-600 text-sm font-medium">↑ 12% from last month</p>
-              </div>
-
-              {/* Active Rooms */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-cyan-50 rounded-xl flex items-center justify-center">
-                    <Home className="text-cyan-600" size={24} />
-                  </div>
+              ) : recentBookings.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-500">No bookings yet.</p>
+                  <p className="text-sm text-gray-400 mt-1">Bookings will appear here once guests start booking.</p>
                 </div>
-                <p className="text-slate-600 text-sm font-medium mb-1">Active Rooms</p>
-                <p className="text-3xl font-bold text-slate-900 mb-2">86/120</p>
-                <p className="text-slate-600 text-sm font-medium">71.7% occupancy</p>
-              </div>
-
-              {/* Total Revenue */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center">
-                    <DollarSign className="text-green-600" size={24} />
-                  </div>
+              ) : (
+                <div className="overflow-hidden">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Guest</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Room</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Check-in</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Check-out</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentBookings.map((booking) => (
+                        <tr key={booking.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                          <td className="py-4 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                <User size={14} className="text-gray-600" />
+                              </div>
+                              <span className="font-medium text-gray-900">{booking.guest_name}</span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-4">
+                            <span className="font-medium text-gray-700">{booking.room_number}</span>
+                          </td>
+                          <td className="py-4 px-4 text-gray-600">
+                            {format(new Date(booking.check_in), "MMM dd, yyyy")}
+                          </td>
+                          <td className="py-4 px-4 text-gray-600">
+                            {format(new Date(booking.check_out), "MMM dd, yyyy")}
+                          </td>
+                          <td className="py-4 px-4">
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(booking.status)}`}>
+                              {booking.status.replace("_", " ").charAt(0).toUpperCase() + booking.status.replace("_", " ").slice(1)}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4">
+                            <span className="font-semibold text-gray-900">${booking.total_amount.toLocaleString()}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <p className="text-slate-600 text-sm font-medium mb-1">Total Revenue</p>
-                <p className="text-3xl font-bold text-slate-900 mb-2">$84,932</p>
-                <p className="text-green-600 text-sm font-medium">↑ 8% from last month</p>
-              </div>
-
-              {/* Pending Issues */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center">
-                    <AlertCircle className="text-amber-600" size={24} />
-                  </div>
-                </div>
-                <p className="text-slate-600 text-sm font-medium mb-1">Pending Issues</p>
-                <p className="text-3xl font-bold text-slate-900 mb-2">3</p>
-                <p className="text-amber-600 text-sm font-medium">2 urgent</p>
-              </div>
-            </div>
-
-            {/* Charts */}
-            <div className="grid grid-cols-2 gap-4 md:gap-6">
-              {/* Revenue Trend */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="text-blue-600" size={20} />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Revenue Trend</h3>
-                </div>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis 
-                      dataKey="month" 
-                      stroke="#64748b" 
-                      style={{ fontSize: '12px' }}
-                    />
-                    <YAxis 
-                      stroke="#64748b" 
-                      style={{ fontSize: '12px' }}
-                    />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: "#ffffff", 
-                        border: "1px solid #e2e8f0", 
-                        borderRadius: "12px",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)"
-                      }} 
-                    />
-                    <Legend />
-                    <Line 
-                      type="monotone" 
-                      dataKey="revenue" 
-                      stroke="#3b82f6" 
-                      strokeWidth={3} 
-                      dot={{ fill: "#3b82f6", r: 4 }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Bookings Overview */}
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 bg-cyan-50 rounded-lg flex items-center justify-center">
-                    <Calendar className="text-cyan-600" size={20} />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Bookings Overview</h3>
-                </div>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis 
-                      dataKey="month" 
-                      stroke="#64748b" 
-                      style={{ fontSize: '12px' }}
-                    />
-                    <YAxis 
-                      stroke="#64748b" 
-                      style={{ fontSize: '12px' }}
-                    />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: "#ffffff", 
-                        border: "1px solid #e2e8f0", 
-                        borderRadius: "12px",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)"
-                      }} 
-                    />
-                    <Legend />
-                    <Bar 
-                      dataKey="bookings" 
-                      fill="#06b6d4" 
-                      radius={[8, 8, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Recent Bookings */}
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900 mb-6">Recent Bookings</h3>
-              <div className="space-y-3">
-                {recentBookings.map((booking, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white font-semibold">
-                        {booking.name.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <div>
-                        <p className="text-slate-900 font-semibold">{booking.name}</p>
-                        <p className="text-slate-600 text-sm">
-                          {booking.room} • {booking.date}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
-                        booking.status === "Confirmed" 
-                          ? "bg-green-100 text-green-700" 
-                          : "bg-amber-100 text-amber-700"
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              )}
             </div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
-  )
+  );
 }
-
-export default Dashboard

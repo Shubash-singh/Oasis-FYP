@@ -18,9 +18,7 @@ const Header = () => {
 
   const navLinks = [
     { name: "Home", path: "/" },
-    { name: "Rooms", path: "/rooms" },
-    { name: "About", path: "/about" },
-    { name: "Contact", path: "/contact" },
+    { name: "Rooms", path: "/rooms" }
   ];
 
   // Additional nav links for authenticated users

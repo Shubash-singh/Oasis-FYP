@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
     ArrowRight, Users, Maximize, Wifi, Snowflake,
-    Search, Filter, Star, ChevronDown, Check
+    Search, Filter, Star, ChevronDown, Check, X, MapPin
 } from "lucide-react";
-import Header from "../components/layout/Header";
+import Header from "../../components/layout/Header";
 
 // --- UTILITY ---
 const cn = (...classes) => classes.filter(Boolean).join(" ");
@@ -91,10 +91,47 @@ const Input = ({ className = "", ...props }) => {
     );
 };
 
+// --- Modal Component ---
+const Modal = ({ isOpen, onClose, children }) => {
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => { document.body.style.overflow = 'unset'; };
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    return (
+        <AnimatePresence>
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                onClick={onClose}
+            >
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                    transition={{ duration: 0.2 }}
+                    className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    {children}
+                </motion.div>
+            </motion.div>
+        </AnimatePresence>
+    );
+};
+
 // --- Updated Data ---
 const allRooms = [
     { id: 1, name: "Deluxe Room", type: "deluxe", price: 299, image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?q=80&w=800", description: "Elegant comfort with stunning city views and premium amenities.", capacity: 2, size: "35m²", amenities: ["Free WiFi", "Air Conditioning", "City View"], rating: 4.8 },
-    { id: 2, name: "Executive Suite", type: "suite", price: 499, image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=800", description: "Spacious luxury with separate livingG   area and panoramic views.", capacity: 3, size: "55m²", amenities: ["Free WiFi", "Air Conditioning", "Living Room"], rating: 4.9 },
+    { id: 2, name: "Executive Suite", type: "suite", price: 499, image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=800", description: "Spacious luxury with separate living area and panoramic views.", capacity: 3, size: "55m²", amenities: ["Free WiFi", "Air Conditioning", "Living Room"], rating: 4.9 },
     { id: 3, name: "Standard Room", type: "standard", price: 199, image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?q=80&w=800", description: "Comfortable and cozy, perfect for business or leisure stays.", capacity: 2, size: "25m²", amenities: ["Free WiFi", "Air Conditioning", "Work Desk"], rating: 4.6 },
     { id: 4, name: "Premium Deluxe", type: "deluxe", price: 349, image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800", description: "Enhanced deluxe experience with corner views.", capacity: 2, size: "40m²", amenities: ["Free WiFi", "Air Conditioning", "Mini Bar"], rating: 4.8 },
     { id: 5, name: "Presidential Suite", type: "suite", price: 899, image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?q=80&w=800", description: "The ultimate luxury with private butler service.", capacity: 4, size: "120m²", amenities: ["Free WiFi", "Butler", "Spa Access"], rating: 5.0 },
@@ -107,6 +144,8 @@ const Rooms = () => {
     const [roomType, setRoomType] = useState("all");
     const [priceRange, setPriceRange] = useState("all");
     const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+    const [selectedRoom, setSelectedRoom] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const filteredRooms = allRooms.filter((room) => {
         const matchesSearch = room.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -120,6 +159,16 @@ const Rooms = () => {
 
     useEffect(() => { setVisibleCount(INITIAL_VISIBLE); }, [searchQuery, roomType, priceRange]);
 
+    const openDetails = (room) => {
+        setSelectedRoom(room);
+        setIsModalOpen(true);
+    };
+
+    const closeDetails = () => {
+        setIsModalOpen(false);
+        setTimeout(() => setSelectedRoom(null), 200);
+    };
+
     return (
         <div className="min-h-screen bg-background">
             <Header />
@@ -131,7 +180,6 @@ const Rooms = () => {
                     <p className="text-lg text-muted-foreground max-w-xl">Each room is thoughtfully designed to provide the ultimate comfort and luxury experience.</p>
                 </motion.div>
             </header>
-
 
             {/* Sticky Filters */}
             <section className="py-6 border-y border-border sticky top-20 bg-white backdrop-blur-md z-40">
@@ -219,9 +267,9 @@ const Rooms = () => {
 
                                     {/* Action Buttons */}
                                     <div className="flex gap-3 pt-2 border-t border-border mt-auto">
-                                        <Link to={`/rooms/${room.id}`} className="flex-1">
-                                            <Button variant="outline" className="w-full text-xs uppercase tracking-widest font-bold">Details</Button>
-                                        </Link>
+                                        <Button variant="outline" className="flex-1 text-xs uppercase tracking-widest font-bold" onClick={() => openDetails(room)}>
+                                            Details
+                                        </Button>
                                         <Link to={`/booking/${room.id}`} className="flex-1">
                                             <Button variant="gold" className="w-full text-xs uppercase tracking-widest font-bold">Book Now</Button>
                                         </Link>
@@ -252,6 +300,75 @@ const Rooms = () => {
                     )}
                 </div>
             </section>
+
+            {/* Details Modal */}
+            <Modal isOpen={isModalOpen} onClose={closeDetails}>
+                {selectedRoom && (
+                    <div>
+                        {/* Image Header */}
+                        <div className="relative">
+                            <img src={selectedRoom.image} alt={selectedRoom.name} className="w-full h-80 object-cover rounded-t-2xl" />
+                            <button
+                                onClick={closeDetails}
+                                className="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors shadow-lg"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                            <div className="absolute top-4 left-4">
+                                <span className="px-4 py-2 bg-[#C5A059] text-white text-sm font-semibold rounded-full shadow-lg">
+                                    ${selectedRoom.price}/night
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-8">
+                            <h2 className="text-4xl font-serif font-bold mb-3">{selectedRoom.name}</h2>
+                            <p className="text-muted-foreground text-lg mb-8">{selectedRoom.description}</p>
+
+                            {/* Stats Grid */}
+                            <div className="grid grid-cols-3 gap-6 mb-8 py-6 border-y border-border">
+                                <div className="text-center">
+                                    <Users className="h-8 w-8 mx-auto mb-2 text-[#C5A059]" />
+                                    <p className="text-sm text-muted-foreground mb-1">Capacity</p>
+                                    <p className="text-lg font-semibold">{selectedRoom.capacity} Guests</p>
+                                </div>
+                                <div className="text-center">
+                                    <Maximize className="h-8 w-8 mx-auto mb-2 text-[#C5A059]" />
+                                    <p className="text-sm text-muted-foreground mb-1">Room Size</p>
+                                    <p className="text-lg font-semibold">{selectedRoom.size}</p>
+                                </div>
+                                <div className="text-center">
+                                    <Star className="h-8 w-8 mx-auto mb-2 text-[#C5A059] fill-[#C5A059]" />
+                                    <p className="text-sm text-muted-foreground mb-1">Rating</p>
+                                    <p className="text-lg font-semibold">{selectedRoom.rating}/5.0</p>
+                                </div>
+                            </div>
+
+                            {/* Amenities */}
+                            <div className="mb-8">
+                                <h3 className="text-xl font-serif font-semibold mb-4">Amenities</h3>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {selectedRoom.amenities.map((amenity, idx) => (
+                                        <div key={idx} className="flex items-center gap-3 bg-muted px-4 py-3 rounded-lg">
+                                            <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
+                                            <span className="text-sm font-medium">{amenity}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Book Button */}
+                            <Link to={`/booking/${selectedRoom.id}`} className="block">
+                                <Button variant="gold" className="w-full py-6 text-base uppercase tracking-widest font-bold">
+                                    Book This Room
+                                    <ArrowRight className="h-5 w-5 ml-2" />
+                                </Button>
+                            </Link>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 };
