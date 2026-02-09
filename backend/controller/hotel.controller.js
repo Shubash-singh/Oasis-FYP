@@ -11,7 +11,9 @@ export const getOwnerHotels = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: hotels
+      data: {
+        hotels
+      }
     });
   } catch (error) {
     console.error("Get owner hotels error:", error);

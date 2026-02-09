@@ -4,11 +4,14 @@ import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import { AdminSidebar } from "../../components/admin/AdminSidebar";
+import Pagination from "@/components/ui/Pagination";
 
 export default function AdminGuests() {
     const [guests, setGuests] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     useEffect(() => {
         fetchGuests();
@@ -143,6 +146,18 @@ export default function AdminGuests() {
         guest.phone?.includes(searchQuery)
     );
 
+    // Pagination logic
+    const totalPages = Math.ceil(filteredGuests.length / itemsPerPage);
+    const paginatedGuests = filteredGuests.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    // Reset to page 1 when search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery]);
+
     // Calculate statistics
     const totalGuests = guests.length;
     const totalRevenue = guests.reduce((sum, guest) => sum + guest.total_spent, 0);
@@ -152,8 +167,8 @@ export default function AdminGuests() {
     return (
         <div className="flex h-screen bg-gray-50">
             {/* Sidebar */}
-         <AdminSidebar activePage="guests" />
-        
+            <AdminSidebar activePage="guests" />
+
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col overflow-hidden">
@@ -269,73 +284,84 @@ export default function AdminGuests() {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="overflow-hidden">
-                                    <table className="w-full">
-                                        <thead>
-                                            <tr className="border-b border-gray-200">
-                                                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Guest</th>
-                                                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Email</th>
-                                                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Phone</th>
-                                                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Joined</th>
-                                                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Bookings</th>
-                                                <th className="text-right py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Total Spent</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {filteredGuests.map((guest) => (
-                                                <tr key={guest.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                                                    <td className="py-4 px-4">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C9A962] to-[#B8984E] flex items-center justify-center">
-                                                                <User className="h-5 w-5 text-white" />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-semibold text-gray-900">
-                                                                    {guest.full_name || "Guest"}
-                                                                </p>
-                                                                <p className="text-xs text-gray-500">ID: {guest.id}</p>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-4 px-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <Mail className="h-4 w-4 text-gray-400" />
-                                                            <span className="text-sm text-gray-700">
-                                                                {guest.email || "N/A"}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-4 px-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <Phone className="h-4 w-4 text-gray-400" />
-                                                            <span className="text-sm text-gray-700">
-                                                                {guest.phone || "N/A"}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-4 px-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <Calendar className="h-4 w-4 text-gray-400" />
-                                                            <span className="text-sm text-gray-700">
-                                                                {format(new Date(guest.created_at), "MMM dd, yyyy")}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-4 px-4">
-                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                                            {guest.booking_count} booking{guest.booking_count !== 1 ? "s" : ""}
-                                                        </span>
-                                                    </td>
-                                                    <td className="py-4 px-4 text-right">
-                                                        <span className="text-sm font-bold text-gray-900">
-                                                            ${guest.total_spent.toLocaleString()}
-                                                        </span>
-                                                    </td>
+                                <>
+                                    <div className="overflow-hidden">
+                                        <table className="w-full">
+                                            <thead>
+                                                <tr className="border-b border-gray-200">
+                                                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Guest</th>
+                                                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Email</th>
+                                                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Phone</th>
+                                                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Joined</th>
+                                                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Bookings</th>
+                                                    <th className="text-right py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Total Spent</th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                            </thead>
+                                            <tbody>
+                                                {paginatedGuests.map((guest) => (
+                                                    <tr key={guest.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                                        <td className="py-4 px-4">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C9A962] to-[#B8984E] flex items-center justify-center">
+                                                                    <User className="h-5 w-5 text-white" />
+                                                                </div>
+                                                                <div>
+                                                                    <p className="text-sm font-semibold text-gray-900">
+                                                                        {guest.full_name || "Guest"}
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-500">ID: {guest.id}</p>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-4 px-4">
+                                                            <div className="flex items-center gap-2">
+                                                                <Mail className="h-4 w-4 text-gray-400" />
+                                                                <span className="text-sm text-gray-700">
+                                                                    {guest.email || "N/A"}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-4 px-4">
+                                                            <div className="flex items-center gap-2">
+                                                                <Phone className="h-4 w-4 text-gray-400" />
+                                                                <span className="text-sm text-gray-700">
+                                                                    {guest.phone || "N/A"}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-4 px-4">
+                                                            <div className="flex items-center gap-2">
+                                                                <Calendar className="h-4 w-4 text-gray-400" />
+                                                                <span className="text-sm text-gray-700">
+                                                                    {format(new Date(guest.created_at), "MMM dd, yyyy")}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-4 px-4">
+                                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                                                {guest.booking_count} booking{guest.booking_count !== 1 ? "s" : ""}
+                                                            </span>
+                                                        </td>
+                                                        <td className="py-4 px-4 text-right">
+                                                            <span className="text-sm font-bold text-gray-900">
+                                                                ${guest.total_spent.toLocaleString()}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <Pagination
+                                        currentPage={currentPage}
+                                        totalPages={totalPages}
+                                        onPageChange={setCurrentPage}
+                                        itemsPerPage={itemsPerPage}
+                                        totalItems={filteredGuests.length}
+                                        onItemsPerPageChange={setItemsPerPage}
+                                        showItemsPerPage={true}
+                                    />
+                                </>
                             )}
                         </div>
                     </div>

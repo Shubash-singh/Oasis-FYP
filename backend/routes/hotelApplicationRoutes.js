@@ -12,8 +12,8 @@ import { auth } from "../middleware/authMiddleware.js";
 import { adminAuth } from "../middleware/adminMiddleware.js";
 import { hotelUpload } from "../middleware/uploadMiddleWare.js";
 
-// Public route - Submit hotel application
-router.post("/", hotelUpload.single("hotel_image"), submitApplication);
+// Authenticated user route - Submit hotel application
+router.post("/", auth, hotelUpload.single("hotel_image"), submitApplication);
 
 // Admin routes - Require authentication and admin role
 router.get("/admin/applications", auth, adminAuth, getAllApplications);

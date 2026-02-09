@@ -18,15 +18,24 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
+import { toast } from "sonner";
+import { getOwnerRooms, createRoom, updateRoom, deleteRoom } from "@/services/roomService";
+import OwnerNav from "@/components/owner/OwnerNav";
+import Pagination from "@/components/ui/Pagination";
+
+const API_BASE_URL = "http://localhost:5000";
 
 export default function OwnerRooms() {
     const [rooms, setRooms] = useState([]);
     const [hotel, setHotel] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingRoom, setEditingRoom] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     const [formData, setFormData] = useState({
         room_number: "",
@@ -44,95 +53,19 @@ export default function OwnerRooms() {
     }, []);
 
     const fetchHotelAndRooms = async () => {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Mock hotel data
-        const mockHotel = {
-            id: "hotel-1",
-            name: "Grand Plaza Hotel",
-            location: "New York, NY",
-            verification_status: "approved", // Options: "pending", "approved", "rejected"
-        };
-
-        // Mock rooms data
-        const mockRooms = [
-            {
-                id: "room-1",
-                hotel_id: "hotel-1",
-                room_number: "101",
-                room_type: "Standard",
-                price_per_night: 150,
-                capacity: 2,
-                description: "Cozy standard room with city view and modern amenities",
-                amenities: ["WiFi", "TV", "Air Conditioning", "Mini Fridge"],
-                is_available: true,
-                image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=500",
-            },
-            {
-                id: "room-2",
-                hotel_id: "hotel-1",
-                room_number: "102",
-                room_type: "Standard",
-                price_per_night: 150,
-                capacity: 2,
-                description: "Comfortable standard room with all essential amenities",
-                amenities: ["WiFi", "TV", "Air Conditioning"],
-                is_available: true,
-                image: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=500",
-            },
-            {
-                id: "room-3",
-                hotel_id: "hotel-1",
-                room_number: "205",
-                room_type: "Deluxe",
-                price_per_night: 250,
-                capacity: 3,
-                description: "Spacious deluxe room with king bed and balcony",
-                amenities: ["WiFi", "TV", "Mini Bar", "Balcony", "Safe"],
-                is_available: true,
-                image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=500",
-            },
-            {
-                id: "room-4",
-                hotel_id: "hotel-1",
-                room_number: "206",
-                room_type: "Deluxe",
-                price_per_night: 250,
-                capacity: 3,
-                description: "Elegant deluxe room with premium furnishings",
-                amenities: ["WiFi", "TV", "Mini Bar", "Coffee Maker"],
-                is_available: false,
-                image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500",
-            },
-            {
-                id: "room-5",
-                hotel_id: "hotel-1",
-                room_number: "310",
-                room_type: "Suite",
-                price_per_night: 400,
-                capacity: 4,
-                description: "Luxury suite with separate living area and ocean view",
-                amenities: ["WiFi", "TV", "Mini Bar", "Jacuzzi", "Ocean View", "Kitchen"],
-                is_available: true,
-                image: "https://images.unsplash.com/photo-1591088398332-8a7791972843?w=500",
-            },
-            {
-                id: "room-6",
-                hotel_id: "hotel-1",
-                room_number: "501",
-                room_type: "Presidential",
-                price_per_night: 800,
-                capacity: 6,
-                description: "Presidential suite with panoramic views and private pool",
-                amenities: ["WiFi", "TV", "Mini Bar", "Jacuzzi", "Private Pool", "Butler Service", "Chef Service"],
-                is_available: true,
-                image: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=500",
-            },
-        ];
-
-        setHotel(mockHotel);
-        setRooms(mockRooms);
-        setIsLoading(false);
+        setIsLoading(true);
+        try {
+            const response = await getOwnerRooms();
+            if (response.success && response.data) {
+                setHotel(response.data.hotel);
+                setRooms(response.data.rooms || []);
+            }
+        } catch (error) {
+            console.error("Error fetching rooms:", error);
+            toast.error("Failed to load rooms");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleImageChange = (e) => {
@@ -140,18 +73,18 @@ export default function OwnerRooms() {
         if (file) {
             // Validate file type
             if (!file.type.startsWith('image/')) {
-                alert('Please select an image file');
+                toast.error('Please select an image file');
                 return;
             }
 
             // Validate file size (max 5MB)
             if (file.size > 5 * 1024 * 1024) {
-                alert('Image size should be less than 5MB');
+                toast.error('Image size should be less than 5MB');
                 return;
             }
 
             setFormData({ ...formData, image: file });
-            
+
             // Create preview
             const reader = new FileReader();
             reader.onloadend = () => {
@@ -169,38 +102,34 @@ export default function OwnerRooms() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!hotel) return;
+        if (!hotel) {
+            toast.error("You need a registered hotel to add rooms");
+            return;
+        }
 
-        // In a real app, you would upload the image to a server/cloud storage
-        // For now, we'll use the preview URL
-        const imageUrl = imagePreview || formData.image;
-
-        const roomData = {
-            id: editingRoom ? editingRoom.id : `room-${Date.now()}`,
-            hotel_id: hotel.id,
-            room_number: formData.room_number,
-            room_type: formData.room_type,
-            price_per_night: parseFloat(formData.price_per_night),
-            capacity: parseInt(formData.capacity),
-            description: formData.description || null,
-            amenities: formData.amenities ? formData.amenities.split(",").map((a) => a.trim()) : null,
-            is_available: formData.is_available,
-            image: imageUrl,
-        };
+        setIsSubmitting(true);
 
         try {
             if (editingRoom) {
-                setRooms(rooms.map(room => room.id === editingRoom.id ? roomData : room));
-                alert("Room updated successfully!");
+                const response = await updateRoom(editingRoom._id, formData);
+                if (response.success) {
+                    toast.success("Room updated successfully!");
+                    fetchHotelAndRooms();
+                }
             } else {
-                setRooms([...rooms, roomData]);
-                alert("Room added successfully!");
+                const response = await createRoom(formData);
+                if (response.success) {
+                    toast.success("Room added successfully!");
+                    fetchHotelAndRooms();
+                }
             }
 
             setIsDialogOpen(false);
             resetForm();
         } catch (error) {
-            alert("Error: " + error.message);
+            toast.error(error.message || "Failed to save room");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -214,9 +143,12 @@ export default function OwnerRooms() {
             description: room.description || "",
             amenities: room.amenities?.join(", ") || "",
             is_available: room.is_available,
-            image: room.image,
+            image: room.primary_image,
         });
-        setImagePreview(room.image);
+        // Set image preview from server
+        if (room.primary_image) {
+            setImagePreview(`${API_BASE_URL}${room.primary_image}`);
+        }
         setIsDialogOpen(true);
     };
 
@@ -224,10 +156,13 @@ export default function OwnerRooms() {
         if (!confirm("Are you sure you want to delete this room?")) return;
 
         try {
-            setRooms(rooms.filter(room => room.id !== roomId));
-            alert("Room deleted successfully!");
+            const response = await deleteRoom(roomId);
+            if (response.success) {
+                toast.success("Room deleted successfully!");
+                fetchHotelAndRooms();
+            }
         } catch (error) {
-            alert("Error: " + error.message);
+            toast.error(error.message || "Failed to delete room");
         }
     };
 
@@ -247,8 +182,18 @@ export default function OwnerRooms() {
     };
 
     const handleLogout = () => {
-        console.log("Logging out...");
+        localStorage.removeItem("token");
         window.location.href = "/auth";
+    };
+
+    const getImageUrl = (room) => {
+        if (room.primary_image) {
+            if (room.primary_image.startsWith('http')) {
+                return room.primary_image;
+            }
+            return `${API_BASE_URL}${room.primary_image}`;
+        }
+        return null;
     };
 
     const filteredRooms = rooms.filter(
@@ -257,6 +202,17 @@ export default function OwnerRooms() {
             room.room_type.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    // Pagination logic
+    const totalPages = Math.ceil(filteredRooms.length / itemsPerPage);
+    const paginatedRooms = filteredRooms.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    // Reset to page 1 when search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery]);
     // No hotel registered state
     if (!isLoading && !hotel) {
         return (
@@ -268,24 +224,7 @@ export default function OwnerRooms() {
                         <p className="text-xs text-gray-500 mt-1">Hotel Owner Portal</p>
                     </div>
 
-                    <nav className="px-4 space-y-1 flex-1">
-                        <a href="/owner" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <TrendingUp size={20} />
-                            Dashboard
-                        </a>
-                        <a href="/owner/hotel" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <Building2 size={20} />
-                            My Hotel
-                        </a>
-                        <a href="/owner/rooms" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-white bg-[#C9A962] rounded-lg">
-                            <BedDouble size={20} />
-                            Rooms
-                        </a>
-                        <a href="/owner/bookings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <CalendarCheck size={20} />
-                            Bookings
-                        </a>
-                    </nav>
+                    <OwnerNav />
 
                     <div className="p-4 border-t border-gray-200">
                         <div className="bg-gray-50 rounded-lg p-4">
@@ -335,24 +274,7 @@ export default function OwnerRooms() {
                     <p className="text-xs text-gray-500 mt-1">Hotel Owner Portal</p>
                 </div>
 
-                <nav className="px-4 space-y-1 flex-1">
-                    <a href="/owner" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <TrendingUp size={20} />
-                        Dashboard
-                    </a>
-                    <a href="/owner/hotel" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <Building2 size={20} />
-                        My Hotel
-                    </a>
-                    <a href="/owner/rooms" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-white bg-[#C9A962] rounded-lg">
-                        <BedDouble size={20} />
-                        Rooms
-                    </a>
-                    <a href="/owner/bookings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <CalendarCheck size={20} />
-                        Bookings
-                    </a>
-                </nav>
+                <OwnerNav />
 
                 <div className="p-4 border-t border-gray-200">
                     <div className="bg-gray-50 rounded-lg p-4">
@@ -410,7 +332,7 @@ export default function OwnerRooms() {
                     ) : (
                         <div className="space-y-6">
                             {/* Verification Warning */}
-                            {hotel?.verification_status !== "approved" && (
+                            {hotel?.status !== "active" && (
                                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
                                     <div className="flex items-start gap-4">
                                         <AlertCircle className="h-6 w-6 text-yellow-600 flex-shrink-0 mt-1" />
@@ -639,96 +561,109 @@ export default function OwnerRooms() {
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="overflow-hidden">
-                                            <table className="w-full">
-                                                <thead>
-                                                    <tr className="border-b border-gray-200">
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Image</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Room #</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Type</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Price/Night</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Capacity</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Amenities</th>
-                                                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-                                                        <th className="text-right py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredRooms.map((room) => (
-                                                        <tr key={room.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                                                            <td className="py-4 px-4">
-                                                                <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                                                                    {room.image ? (
-                                                                        <img
-                                                                            src={room.image}
-                                                                            alt={`Room ${room.room_number}`}
-                                                                            className="w-full h-full object-cover"
-                                                                        />
-                                                                    ) : (
-                                                                        <div className="w-full h-full flex items-center justify-center">
-                                                                            <ImageIcon className="h-6 w-6 text-gray-400" />
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <span className="font-semibold text-gray-900">{room.room_number}</span>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                                                    {room.room_type}
-                                                                </span>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <span className="font-semibold text-gray-900">${room.price_per_night}</span>
-                                                                <span className="text-gray-500 text-sm">/night</span>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <span className="text-gray-700">{room.capacity} guests</span>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <div className="flex flex-wrap gap-1">
-                                                                    {room.amenities?.slice(0, 2).map((amenity, idx) => (
-                                                                        <span key={idx} className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">
-                                                                            {amenity}
-                                                                        </span>
-                                                                    ))}
-                                                                    {room.amenities?.length > 2 && (
-                                                                        <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">
-                                                                            +{room.amenities.length - 2}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${room.is_available
-                                                                        ? "bg-green-50 text-green-700 border-green-200"
-                                                                        : "bg-red-50 text-red-700 border-red-200"
-                                                                    }`}>
-                                                                    {room.is_available ? "Available" : "Unavailable"}
-                                                                </span>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <div className="flex items-center justify-end gap-2">
-                                                                    <button
-                                                                        onClick={() => handleEdit(room)}
-                                                                        className="p-2 text-gray-600 hover:text-[#C9A962] hover:bg-gray-100 rounded-lg transition-colors"
-                                                                    >
-                                                                        <Pencil className="h-4 w-4" />
-                                                                    </button>
-                                                                    <button
-                                                                        onClick={() => handleDelete(room.id)}
-                                                                        className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </td>
+                                        <>
+                                            <div className="overflow-hidden">
+                                                <table className="w-full">
+                                                    <thead>
+                                                        <tr className="border-b border-gray-200">
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Image</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Room #</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Type</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Price/Night</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Capacity</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Amenities</th>
+                                                            <th className="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                                                            <th className="text-right py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
                                                         </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                                    </thead>
+                                                    <tbody>
+                                                        {paginatedRooms.map((room) => (
+                                                            <tr key={room._id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                                                <td className="py-4 px-4">
+                                                                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                                                                        {getImageUrl(room) ? (
+                                                                            <img
+                                                                                src={getImageUrl(room)}
+                                                                                alt={`Room ${room.room_number}`}
+                                                                                className="w-full h-full object-cover"
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="w-full h-full flex items-center justify-center">
+                                                                                <ImageIcon className="h-6 w-6 text-gray-400" />
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <span className="font-semibold text-gray-900">{room.room_number}</span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                                                        {room.room_type}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <span className="font-semibold text-gray-900">${room.price_per_night}</span>
+                                                                    <span className="text-gray-500 text-sm">/night</span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <span className="text-gray-700">{room.capacity} guests</span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {room.amenities?.slice(0, 2).map((amenity, idx) => (
+                                                                            <span key={idx} className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">
+                                                                                {amenity}
+                                                                            </span>
+                                                                        ))}
+                                                                        {room.amenities?.length > 2 && (
+                                                                            <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">
+                                                                                +{room.amenities.length - 2}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${room.status === 'booked'
+                                                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                                        : room.is_available
+                                                                            ? "bg-green-50 text-green-700 border-green-200"
+                                                                            : "bg-red-50 text-red-700 border-red-200"
+                                                                        }`}>
+                                                                        {room.status === 'booked' ? "Booked" : room.is_available ? "Available" : "Unavailable"}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <div className="flex items-center justify-end gap-2">
+                                                                        <button
+                                                                            onClick={() => handleEdit(room)}
+                                                                            className="p-2 text-gray-600 hover:text-[#C9A962] hover:bg-gray-100 rounded-lg transition-colors"
+                                                                        >
+                                                                            <Pencil className="h-4 w-4" />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => handleDelete(room._id)}
+                                                                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                                        >
+                                                                            <Trash2 className="h-4 w-4" />
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <Pagination
+                                                currentPage={currentPage}
+                                                totalPages={totalPages}
+                                                onPageChange={setCurrentPage}
+                                                itemsPerPage={itemsPerPage}
+                                                totalItems={filteredRooms.length}
+                                                onItemsPerPageChange={setItemsPerPage}
+                                                showItemsPerPage={true}
+                                            />
+                                        </>
                                     )}
                                 </div>
                             </div>

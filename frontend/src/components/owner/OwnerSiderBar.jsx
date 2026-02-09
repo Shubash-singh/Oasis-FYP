@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
 import {
     Sidebar,
     SidebarContent,
@@ -11,7 +12,7 @@ import {
     SidebarHeader,
     SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Button } from "../components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
     LayoutDashboard,
     Building2,
@@ -21,23 +22,26 @@ import {
     Settings,
     LogOut,
     User,
+    Users,
 } from "lucide-react";
 import { logout } from "../../redux/slice/AuthSlice";
 
 
 const menuItems = [
     { title: "Dashboard", icon: LayoutDashboard, path: "/owner" },
-    { title: "My Hotel", icon: Building2, path: "/owner/hotel" },
     { title: "Rooms", icon: DoorOpen, path: "/owner/rooms" },
     { title: "Bookings", icon: CalendarCheck, path: "/owner/bookings" },
-    { title: "Reviews", icon: Star, path: "/owner/reviews" },
+    { title: "Guests", icon: Users, path: "/owner/guests" },
+    { title: "My Hotel", icon: Building2, path: "/owner/hotel" },
+    { title: "Reviews", icon: Star, path: "/owner/review" },
     { title: "Profile", icon: User, path: "/owner/profile" },
     { title: "Settings", icon: Settings, path: "/owner/settings" },
 ];
 
 export function OwnerSidebar() {
     const location = useLocation();
-    const { user, } = useSelector((state) => state.auth);
+    const dispatch = useDispatch();
+    const { user } = useSelector((state) => state.auth);
 
 
 
@@ -93,7 +97,7 @@ export function OwnerSidebar() {
                 <Button
                     variant="outline"
                     className="w-full justify-start"
-                    onClick={() => logout()}
+                    onClick={() => dispatch(logout())}
                 >
                     <LogOut className="h-4 w-4 mr-2" />
                     Sign Out

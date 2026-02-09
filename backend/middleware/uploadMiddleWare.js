@@ -20,6 +20,12 @@ if (!fs.existsSync(hotelUploadDir)) {
   fs.mkdirSync(hotelUploadDir, { recursive: true });
 }
 
+// Ensure upload directory exists for rooms
+export const roomUploadDir = path.join(__dirname, "../public/uploads/rooms");
+if (!fs.existsSync(roomUploadDir)) {
+  fs.mkdirSync(roomUploadDir, { recursive: true });
+}
+
 // Configure storage for profiles
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -28,7 +34,7 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
     const fileExtension = path.extname(file.originalname).toLowerCase();
-    const userId = req.params.userId || 'user';
+    const userId = req.user?.id || req.params.userId || 'user';
     cb(null, `profile-${userId}-${uniqueSuffix}${fileExtension}`);
   }
 });
@@ -42,6 +48,18 @@ const hotelStorage = multer.diskStorage({
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
     const fileExtension = path.extname(file.originalname).toLowerCase();
     cb(null, `hotel-${uniqueSuffix}${fileExtension}`);
+  }
+});
+
+// Configure storage for rooms
+const roomStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, roomUploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    const fileExtension = path.extname(file.originalname).toLowerCase();
+    cb(null, `room-${uniqueSuffix}${fileExtension}`);
   }
 });
 
@@ -67,6 +85,15 @@ export const upload = multer({
 
 export const hotelUpload = multer({
   storage: hotelStorage,
+  fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB
+    files: 1
+  }
+});
+
+export const roomUpload = multer({
+  storage: roomStorage,
   fileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB

@@ -11,7 +11,6 @@ import Users from "./pages/Admin/Users";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Rooms from "./pages/user/rooms";
 import AdminRooms from "./pages/Admin/AdminRooms";
-import AdminBooking from "./pages/Admin/AdminBooking";
 import AdminGuests from "./pages/Admin/AdminGuests";
 import AdminHotelOwners from "./pages/Admin/AdminHotelOwners";
 import OwnerDashboard from "./pages/Owner/OwnerDashboard";
@@ -19,55 +18,71 @@ import OwnerRooms from "./pages/Owner/OwnerRooms";
 import OwnerHotel from "./pages/Owner/OwnerHotel";
 import OwnerBookings from "./pages/Owner/OwnerBooking";
 import OwnerProfile from "./pages/Owner/OwnerProfile";
+import OwnerChat from "./pages/Owner/OwnerChat";
+import OwnerGuests from "./pages/Owner/OwnerGuests";
 import Booking from "./pages/user/booking";
 import UserMyBookings from "./pages/user/myBooking";
+import { ChatProvider } from "./context/ChatContext";
 import HotelApplicationForm from "./pages/user/hotelApplication";
+import OwnerReviews from "./pages/Owner/OwnerReview";
+import { Toaster } from "sonner";
+import CustomerProfile from "./pages/user/profile";
 
 function App() {
   return (
     <>
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
+          <ChatProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
 
-            {/* Admin Routes */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/admin/rooms" element={<AdminRooms />} />
-            <Route path="/admin/booking" element={<AdminBooking />} />
-            <Route path="/admin/guests" element={<AdminGuests />} />
-            <Route path="/admin/hotel-owners" element={<AdminHotelOwners />} />
+              {/* Admin Routes - Only admin can access */}
+              <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/admin/rooms" element={<AdminRooms />} />
+                <Route path="/admin/guests" element={<AdminGuests />} />
+                <Route path="/admin/hotel-owners" element={<AdminHotelOwners />} />
+                <Route path="/users" element={<Users />} />
+              </Route>
 
+              {/* Owner Routes - Only owner can access */}
+              <Route element={<ProtectedRoute allowedRoles={["owner"]} />}>
+                <Route path="/owner" element={<OwnerDashboard />} />
+                <Route path="/owner/rooms" element={<OwnerRooms />} />
+                <Route path="/owner/hotel" element={<OwnerHotel />} />
+                <Route path="/owner/bookings" element={<OwnerBookings />} />
+                <Route path="/owner/guests" element={<OwnerGuests />} />
+                <Route path="/owner/profile" element={<OwnerProfile />} />
+                <Route path="/owner/review" element={<OwnerReviews />} />
+                <Route path="/owner/chat" element={<OwnerChat />} />
+              </Route>
 
-            {/* Owner Routes */}
-            <Route path="/owner" element={<OwnerDashboard />} />
-            <Route path="/owner/rooms" element={<OwnerRooms />} />
-            <Route path="/owner/hotel" element={<OwnerHotel />} />
-            <Route path="/owner/bookings" element={<OwnerBookings />} />
-            <Route path="/owner/profile" element={<OwnerProfile />} />
-            {/*  <Route path="/owner/reviews" element={<OwnerReviews />} />
-            <Route path="/owner/settings" element={<OwnerSettings />} /> */}
+              {/* User Routes - Any authenticated user can access */}
+              <Route element={<ProtectedRoute allowedRoles={["user", "admin", "owner"]} />}>
+                <Route path="/rooms" element={<Rooms />} />
+                <Route path="/profile" element={<CustomerProfile />} />
+                <Route path="/bookings" element={<UserMyBookings />} />
+                <Route path="/booking/:id" element={<Booking />} />
+                <Route path="/hotel-application" element={<HotelApplicationForm />} />
+              </Route>
+            </Routes>
 
-            <Route path="/rooms" element={<Rooms />} />
-            <Route path="/bookings" element={<UserMyBookings />} />
-            <Route path="/users" element={<Users />} />
-            <Route path="/booking/:id" element={<Booking />} />
-            <Route path="/hotel-application" element={<HotelApplicationForm />} />
-          </Routes>
-
-          <ToastContainer
-            position="top-right"
-            autoClose={3000}
-            hideProgressBar={false}
-            newestOnTop={false}
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="light"
-          />
+            <Toaster position="top-center" richColors />
+            <ToastContainer
+              position="top-right"
+              autoClose={3000}
+              hideProgressBar={false}
+              newestOnTop={false}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+              theme="light"
+            />
+          </ChatProvider>
         </PersistGate>
       </Provider>
     </>

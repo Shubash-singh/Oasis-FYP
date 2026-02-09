@@ -70,7 +70,6 @@ export const login = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     console.log("bcrypt.compare result:", isMatch);
 
-    if(!user.isVerified) return res.status(400).json({message:"Please Verify the OTP"});
     if (!isMatch)
       return res.status(400).json({ message: "Invalid credentials" });
 

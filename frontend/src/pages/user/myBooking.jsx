@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { User, LogOut, Calendar, Hotel, MapPin, Users as UsersIcon, Search, Heart, Menu, X, Eye, XCircle } from "lucide-react";
+import { User, LogOut, Calendar, Hotel, MapPin, Users as UsersIcon, Search, Heart, Menu, X, Eye, XCircle, Star } from "lucide-react";
 import { format } from "date-fns";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -14,120 +15,80 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useNavigate } from "react-router-dom";
+import bookingService from "../../services/bookingService";
+import reviewService from "../../services/reviewService";
+import { toast } from "sonner";
 import Header from "../../components/layout/Header";
+import Pagination from "@/components/ui/Pagination";
+import { API_BASE_URL } from "../../services/api";
 
 export default function UserMyBookings() {
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewBooking, setReviewBooking] = useState(null);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
+    const fetchBookings = async () => {
+      try {
+        const data = await bookingService.getMyBookings();
+        setBookings(data);
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching bookings:", error);
+        toast.error("Failed to load your bookings");
+        setIsLoading(false);
+      }
+    };
+
     fetchBookings();
   }, []);
-
-  const fetchBookings = async () => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const mockBookings = [
-      {
-        id: "OG-2025-001",
-        hotel_name: "Grand Plaza Hotel",
-        hotel_location: "New York, NY",
-        room_number: "501",
-        room_type: "Presidential Suite",
-        check_in: "2025-02-20",
-        check_out: "2025-02-25",
-        guests: 2,
-        nights: 5,
-        total_amount: 4000,
-        status: "confirmed",
-        special_requests: "Late check-in requested, champagne on arrival",
-        booking_date: "2025-02-10T10:30:00",
-        amenities: ["WiFi", "TV", "Mini Bar", "Jacuzzi", "Ocean View", "Butler Service"],
-        hotel_image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800",
-      },
-      {
-        id: "OG-2025-002",
-        hotel_name: "Sunset Beach Resort",
-        hotel_location: "Miami, FL",
-        room_number: "205",
-        room_type: "Deluxe Ocean View",
-        check_in: "2025-03-15",
-        check_out: "2025-03-20",
-        guests: 3,
-        nights: 5,
-        total_amount: 1750,
-        status: "pending",
-        special_requests: "Ground floor preferred",
-        booking_date: "2025-02-08T14:20:00",
-        amenities: ["WiFi", "TV", "Mini Bar", "Balcony", "Ocean View"],
-        hotel_image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800",
-      },
-      {
-        id: "OG-2025-003",
-        hotel_name: "Alpine Mountain Lodge",
-        hotel_location: "Aspen, CO",
-        room_number: "310",
-        room_type: "Mountain Suite",
-        check_in: "2025-01-28",
-        check_out: "2025-02-02",
-        guests: 4,
-        nights: 5,
-        total_amount: 2400,
-        status: "completed",
-        special_requests: "Extra towels and ski storage",
-        booking_date: "2025-01-20T09:15:00",
-        amenities: ["WiFi", "TV", "Fireplace", "Mountain View", "Ski Storage"],
-        hotel_image: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800",
-      },
-      {
-        id: "OG-2025-004",
-        hotel_name: "Downtown City Suites",
-        hotel_location: "Chicago, IL",
-        room_number: "102",
-        room_type: "Business Suite",
-        check_in: "2025-02-12",
-        check_out: "2025-02-14",
-        guests: 1,
-        nights: 2,
-        total_amount: 450,
-        status: "cancelled",
-        special_requests: null,
-        booking_date: "2025-02-05T16:45:00",
-        amenities: ["WiFi", "TV", "Workspace", "Coffee Maker"],
-        hotel_image: "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800",
-      },
-    ];
-
-    setBookings(mockBookings);
-    setIsLoading(false);
-  };
 
   const handleCancelBooking = async (bookingId) => {
     if (!confirm("Are you sure you want to cancel this booking? This action cannot be undone.")) return;
 
-    setBookings(bookings.map(booking => 
-      booking.id === bookingId 
-        ? { ...booking, status: "cancelled" }
-        : booking
-    ));
-    alert("Booking cancelled successfully. A confirmation email has been sent.");
+    try {
+      await bookingService.cancelBooking(bookingId);
+      setBookings(bookings.map(booking =>
+        booking._id === bookingId
+          ? { ...booking, status: "cancelled" }
+          : booking
+      ));
+      toast.success("Booking cancelled successfully. A confirmation email has been sent.");
+    } catch (error) {
+      console.error("Error cancelling booking:", error);
+      toast.error("Failed to cancel booking. Please try again.");
+    }
   };
 
   const getStatusColor = (status) => {
     switch (status) {
       case "confirmed":
-        return "bg-emerald-100 text-emerald-700";
+        return "bg-blue-100 text-blue-700 border-blue-200";
+      case "checked_in":
+        return "bg-emerald-100 text-emerald-700 border-emerald-200";
+      case "checked_out":
+        return "bg-gray-100 text-gray-700 border-gray-200";
       case "pending":
-        return "bg-amber-100 text-amber-700";
-      case "completed":
-        return "bg-gray-100 text-gray-700";
+        return "bg-amber-100 text-amber-700 border-amber-200";
       case "cancelled":
-        return "bg-red-100 text-red-700";
+        return "bg-red-100 text-red-700 border-red-200";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-gray-100 text-gray-700 border-gray-200";
     }
   };
 
@@ -136,14 +97,76 @@ export default function UserMyBookings() {
     window.location.href = "/";
   };
 
-  const filteredBookings = bookings.filter(booking => 
-    statusFilter === "all" || booking.status === statusFilter
+  const handleViewDetails = (booking) => {
+    setSelectedBooking(booking);
+  };
+
+  const handleOpenReview = (booking) => {
+    setReviewBooking(booking);
+    setReviewRating(5);
+    setReviewComment("");
+    setReviewModalOpen(true);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!reviewComment.trim()) {
+      toast.error("Please provide a comment for your review");
+      return;
+    }
+
+    setIsSubmittingReview(true);
+    try {
+      await reviewService.createReview({
+        hotel_id: reviewBooking.room_id?.hotel_id?._id || reviewBooking.room_id?.hotel_id,
+        booking_id: reviewBooking._id,
+        rating: reviewRating,
+        comment: reviewComment
+      });
+      toast.success("Review submitted successfully!");
+      setReviewModalOpen(false);
+    } catch (error) {
+      console.error("Error submitting review:", error);
+      toast.error(error.response?.data?.message || "Failed to submit review");
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return "/placeholder-room.jpg";
+    if (imagePath.startsWith("http")) return imagePath;
+    return `${API_BASE_URL}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+  };
+
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1); // Reset to page 1 on search
+  };
+
+  const filteredBookings = bookings.filter(booking => {
+    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
+    const matchesSearch =
+      booking.room_id?.hotel_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking._id.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
+  const paginatedBookings = filteredBookings.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
   );
+
+  // Reset to page 1 when filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Top Navigation */}
-    <Header/>
+      <Header />
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-12 mt-12">
         {isLoading ? (
@@ -206,7 +229,7 @@ export default function UserMyBookings() {
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900 mb-2">No bookings found</h3>
                 <p className="text-gray-600 mb-8 max-w-md mx-auto">
-                  {statusFilter !== "all" 
+                  {statusFilter !== "all"
                     ? "No bookings match your selected filter. Try selecting a different status."
                     : "You haven't made any bookings yet. Start exploring our amazing hotels!"}
                 </p>
@@ -219,14 +242,14 @@ export default function UserMyBookings() {
               </div>
             ) : (
               <div className="space-y-6">
-                {filteredBookings.map((booking) => (
-                  <div key={booking.id} className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all">
+                {paginatedBookings.map((booking) => (
+                  <div key={booking._id} className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all">
                     <div className="md:flex">
                       {/* Hotel Image */}
                       <div className="md:w-80 h-64 md:h-auto relative">
                         <img
-                          src={booking.hotel_image}
-                          alt={booking.hotel_name}
+                          src={getImageUrl(booking.room_id?.primary_image || booking.room_id?.images?.[0])}
+                          alt={booking.room_id?.room_type}
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute top-4 right-4">
@@ -240,10 +263,10 @@ export default function UserMyBookings() {
                       <div className="flex-1 p-8">
                         <div className="flex items-start justify-between mb-4">
                           <div>
-                            <h3 className="text-2xl font-bold text-gray-900 mb-2">{booking.hotel_name}</h3>
+                            <h3 className="text-2xl font-bold text-gray-900 mb-2">{booking.room_id?.hotel_id?.name}</h3>
                             <div className="flex items-center gap-2 text-gray-600">
                               <MapPin className="h-5 w-5" />
-                              <span className="text-base">{booking.hotel_location}</span>
+                              <span className="text-base">{booking.room_id?.hotel_id?.location}</span>
                             </div>
                           </div>
                         </div>
@@ -251,8 +274,8 @@ export default function UserMyBookings() {
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6 p-6 bg-gray-50 rounded-xl">
                           <div>
                             <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Room</p>
-                            <p className="text-base font-bold text-gray-900">Room {booking.room_number}</p>
-                            <p className="text-sm text-gray-600">{booking.room_type}</p>
+                            <p className="text-base font-bold text-gray-900">Room {booking.room_id?.room_number}</p>
+                            <p className="text-sm text-gray-600">{booking.room_id?.room_type} Room</p>
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Check-in</p>
@@ -278,14 +301,15 @@ export default function UserMyBookings() {
                               <UsersIcon className="h-5 w-5" />
                               {booking.guests}
                             </p>
-                            <p className="text-sm text-gray-600">{booking.nights} nights</p>
+                            {/* Calculate nights */}
+                            <p className="text-sm text-gray-600">{Math.ceil(Math.abs(new Date(booking.check_out) - new Date(booking.check_in)) / (1000 * 60 * 60 * 24))} nights</p>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                           <div>
                             <p className="text-sm text-gray-500 mb-1">Total Amount</p>
-                            <p className="text-3xl font-bold text-gray-900">${booking.total_amount.toLocaleString()}</p>
+                            <p className="text-3xl font-bold text-gray-900">${booking.total_amount?.toLocaleString()}</p>
                           </div>
                           <div className="flex gap-3">
                             <button
@@ -294,9 +318,18 @@ export default function UserMyBookings() {
                             >
                               View Details
                             </button>
+                            {booking.status === "checked_out" && (
+                              <button
+                                onClick={() => handleOpenReview(booking)}
+                                className="px-6 py-3 bg-[#C9A962] text-white rounded-xl hover:bg-[#B8984E] transition-colors font-semibold flex items-center gap-2"
+                              >
+                                <Star size={18} />
+                                Write Review
+                              </button>
+                            )}
                             {(booking.status === "pending" || booking.status === "confirmed") && (
                               <button
-                                onClick={() => handleCancelBooking(booking.id)}
+                                onClick={() => handleCancelBooking(booking._id)}
                                 className="px-6 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors font-semibold"
                               >
                                 Cancel Booking
@@ -307,15 +340,24 @@ export default function UserMyBookings() {
 
                         <div className="mt-4 pt-4 border-t border-gray-100">
                           <p className="text-sm text-gray-500">
-                            Booking ID: <span className="font-mono font-semibold text-gray-700">{booking.id}</span>
+                            Booking ID: <span className="font-mono font-semibold text-gray-700">{booking._id}</span>
                             {" • "}
-                            Booked on {format(new Date(booking.booking_date), "MMM dd, yyyy")}
+                            Booked on {format(new Date(booking.createdAt), "MMM dd, yyyy")}
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
                 ))}
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  itemsPerPage={itemsPerPage}
+                  totalItems={filteredBookings.length}
+                  onItemsPerPageChange={setItemsPerPage}
+                  showItemsPerPage={true}
+                />
               </div>
             )}
           </div>
@@ -356,6 +398,58 @@ export default function UserMyBookings() {
         </div>
       </footer>
 
+      <Dialog open={reviewModalOpen} onOpenChange={setReviewModalOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Write a Review</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="flex flex-col items-center gap-2">
+              <label className="text-sm font-medium">Rating</label>
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setReviewRating(star)}
+                    className="focus:outline-none transition-transform hover:scale-110"
+                  >
+                    <Star
+                      className={`h-8 w-8 ${star <= reviewRating ? "fill-yellow-400 text-yellow-400" : "text-gray-300"
+                        }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <label htmlFor="comment" className="text-sm font-medium">
+                Your Experience
+              </label>
+              <Textarea
+                id="comment"
+                placeholder="Tell us about your stay..."
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmitReview}
+              disabled={isSubmittingReview}
+              className="bg-[#C9A962] hover:bg-[#B8984E] text-white"
+            >
+              {isSubmittingReview ? "Submitting..." : "Submit Review"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Booking Details Modal */}
       <Dialog open={!!selectedBooking} onOpenChange={() => setSelectedBooking(null)}>
         <DialogContent className="max-w-3xl bg-white max-h-[90vh] overflow-y-auto">
@@ -366,8 +460,8 @@ export default function UserMyBookings() {
             <div className="space-y-6 mt-4">
               <div className="relative">
                 <img
-                  src={selectedBooking.hotel_image}
-                  alt={selectedBooking.hotel_name}
+                  src={selectedBooking.room_id?.primary_image || selectedBooking.room_id?.images?.[0] || "/placeholder-room.jpg"}
+                  alt={selectedBooking.room_id?.room_type}
                   className="w-full h-64 object-cover rounded-xl"
                 />
                 <div className="absolute top-4 right-4">
@@ -378,25 +472,25 @@ export default function UserMyBookings() {
               </div>
 
               <div>
-                <h3 className="text-2xl font-bold text-gray-900">{selectedBooking.hotel_name}</h3>
+                <h3 className="text-2xl font-bold text-gray-900">{selectedBooking.room_id?.hotel_id?.name}</h3>
                 <div className="flex items-center gap-2 mt-2 text-gray-600">
                   <MapPin className="h-5 w-5" />
-                  <span>{selectedBooking.hotel_location}</span>
+                  <span>{selectedBooking.room_id?.hotel_id?.location}</span>
                 </div>
               </div>
 
               <div className="bg-gray-50 rounded-xl p-6 grid grid-cols-2 gap-6">
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Booking ID</p>
-                  <p className="font-mono font-bold text-gray-900">{selectedBooking.id}</p>
+                  <p className="font-mono font-bold text-gray-900">{selectedBooking._id}</p>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Booking Date</p>
-                  <p className="text-gray-900">{format(new Date(selectedBooking.booking_date), "MMMM dd, yyyy")}</p>
+                  <p className="text-gray-900">{format(new Date(selectedBooking.createdAt), "MMMM dd, yyyy")}</p>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Room</p>
-                  <p className="text-gray-900">Room {selectedBooking.room_number} - {selectedBooking.room_type}</p>
+                  <p className="text-gray-900">Room {selectedBooking.room_id?.room_number} - {selectedBooking.room_id?.room_type}</p>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Guests</p>
@@ -437,7 +531,7 @@ export default function UserMyBookings() {
               <div className="border-t border-gray-200 pt-6">
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-semibold text-gray-900">Total Amount</p>
-                  <p className="text-3xl font-bold text-gray-900">${selectedBooking.total_amount.toLocaleString()}</p>
+                  <p className="text-3xl font-bold text-gray-900">${selectedBooking.total_amount?.toLocaleString()}</p>
                 </div>
               </div>
             </div>

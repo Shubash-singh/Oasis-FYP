@@ -2,11 +2,14 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import Pagination from "@/components/ui/Pagination";
 
 const Users = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const { token } = useSelector((state) => state.auth);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -26,6 +29,13 @@ const Users = () => {
 
     fetchUsers();
   }, [token]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(users.length / itemsPerPage);
+  const paginatedUsers = users.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   if (loading) {
     return <div className="text-center p-10">Loading users...</div>;
@@ -53,7 +63,7 @@ const Users = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {users.map((user) => (
+            {paginatedUsers.map((user) => (
               <tr key={user._id}>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">
@@ -65,11 +75,12 @@ const Users = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span
-                    className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      user.role === "admin"
+                    className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === "admin"
                         ? "bg-purple-100 text-purple-800"
-                        : "bg-green-100 text-green-800"
-                    }`}
+                        : user.role === "owner"
+                          ? "bg-[#C9A962]/20 text-[#B8984E]"
+                          : "bg-green-100 text-green-800"
+                      }`}
                   >
                     {user.role}
                   </span>
@@ -82,8 +93,18 @@ const Users = () => {
           </tbody>
         </table>
       </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        itemsPerPage={itemsPerPage}
+        totalItems={users.length}
+        onItemsPerPageChange={setItemsPerPage}
+        showItemsPerPage={true}
+      />
     </div>
   );
 };
 
 export default Users;
+

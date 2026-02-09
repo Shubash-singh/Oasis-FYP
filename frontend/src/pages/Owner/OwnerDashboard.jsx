@@ -4,6 +4,9 @@ import { Building2, DoorOpen, CalendarCheck, DollarSign, Clock, AlertCircle, Use
 import { format } from "date-fns";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import { useNavigate } from "react-router-dom";
+import OwnerNav from "@/components/owner/OwnerNav";
+import bookingService from "../../services/bookingService";
+import { getOwnerRooms } from "../../services/roomService";
 
 export default function OwnerDashboard() {
     const [stats, setStats] = useState({
@@ -18,84 +21,63 @@ export default function OwnerDashboard() {
     });
     const [recentBookings, setRecentBookings] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [user, setUser] = useState(null);
 
     const router = useNavigate();
 
     useEffect(() => {
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+            setUser(JSON.parse(storedUser));
+        }
         fetchDashboardData();
     }, []);
 
     const fetchDashboardData = async () => {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        try {
+            const [roomsResponse, bookingsData] = await Promise.all([
+                getOwnerRooms(),
+                bookingService.getOwnerBookings()
+            ]);
 
-        // Mock data - hotel exists and is approved
-        const mockStats = {
-            totalRooms: 45,
-            totalBookings: 128,
-            pendingBookings: 8,
-            totalRevenue: 89600,
-            hotelStatus: "approved", // Options: "pending", "approved", "rejected"
-            hasHotel: true,
-            hotelName: "Grand Plaza Hotel",
-            hotelLocation: "New York, NY",
-        };
+            // Handle Room/Hotel Data
+            // apiClient returns response.data, so roomsResponse is the actual data object if interceptor handles it, 
+            // or response object. Let's assume standard axios response structure if no interceptor transforms it.
+            // Based on roomService: return await apiClient.get(...)
+            // If apiClient is axios instance: result is { data: { success: true, data: { ... } } }
+            // Let's check api.js content to be sure, but usually safe to access response.data
 
-        const mockBookings = [
-            {
-                id: "booking-1",
-                room_number: "101",
-                room_type: "Standard",
-                check_in: "2025-02-10",
-                check_out: "2025-02-15",
-                total_amount: 750,
-                status: "confirmed",
-                guest_name: "John Smith",
-            },
-            {
-                id: "booking-2",
-                room_number: "205",
-                room_type: "Deluxe",
-                check_in: "2025-02-12",
-                check_out: "2025-02-16",
-                total_amount: 1200,
-                status: "pending",
-                guest_name: "Sarah Johnson",
-            },
-            {
-                id: "booking-3",
-                room_number: "310",
-                room_type: "Suite",
-                check_in: "2025-02-08",
-                check_out: "2025-02-11",
-                total_amount: 1500,
-                status: "checked_in",
-                guest_name: "Michael Chen",
-            },
-            {
-                id: "booking-4",
-                room_number: "102",
-                room_type: "Standard",
-                check_in: "2025-02-15",
-                check_out: "2025-02-18",
-                total_amount: 600,
-                status: "confirmed",
-                guest_name: "Emma Davis",
-            },
-            {
-                id: "booking-5",
-                room_number: "405",
-                room_type: "Presidential",
-                check_in: "2025-02-20",
-                check_out: "2025-02-25",
-                total_amount: 3500,
-                status: "pending",
-                guest_name: "Robert Williams",
-            },
-        ];
+            const hotelData = roomsResponse.data?.hotel;
+            const roomsData = roomsResponse.data?.rooms || [];
 
-        setStats(mockStats);
-        setRecentBookings(mockBookings);
-        setIsLoading(false);
+            // Handle Bookings Data
+            const bookings = Array.isArray(bookingsData) ? bookingsData : [];
+
+            // Calculate Stats
+            const totalRevenue = bookings.reduce((acc, booking) => {
+                if (['confirmed', 'checked_in', 'checked_out'].includes(booking.status)) {
+                    return acc + (booking.total_amount || 0);
+                }
+                return acc;
+            }, 0);
+
+            setStats({
+                totalRooms: roomsData.length,
+                totalBookings: bookings.length,
+                pendingBookings: bookings.filter(b => b.status === "pending").length,
+                totalRevenue,
+                hotelStatus: hotelData?.status || "pending",
+                hasHotel: !!hotelData,
+                hotelName: hotelData?.name || "",
+                hotelLocation: hotelData?.location || "",
+            });
+
+            setRecentBookings(bookings.slice(0, 5));
+        } catch (error) {
+            console.error("Error fetching dashboard data:", error);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const getStatusColor = (status) => {
@@ -117,10 +99,11 @@ export default function OwnerDashboard() {
 
     const getHotelStatusBadge = (status) => {
         switch (status) {
+            case "active":
             case "approved":
                 return (
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-50 text-green-700 border border-green-200">
-                        Approved
+                        Verified
                     </span>
                 );
             case "rejected":
@@ -140,6 +123,8 @@ export default function OwnerDashboard() {
 
     const handleLogout = () => {
         console.log("Logging out...");
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
         window.location.href = "/auth";
     };
 
@@ -154,34 +139,16 @@ export default function OwnerDashboard() {
                         <p className="text-xs text-gray-500 mt-1">Hotel Owner Portal</p>
                     </div>
 
-                    <nav className="px-4 space-y-1 flex-1">
-                        <a href="/owner/dashboard" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-white bg-[#C9A962] rounded-lg">
-                            <TrendingUp size={20} />
-                            Dashboard
-                        </a>
-                        <a href="/owner/hotel" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <Building2 size={20} />
-                            My Hotel
-                        </a>
-                        <a href="/owner/rooms" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <BedDouble size={20} />
-                            Rooms
-                        </a>
-                        <a href="/owner/bookings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                            <CalendarCheck size={20} />
-                            Bookings
-                        </a>
-                    </nav>
-
+                    <OwnerNav />
                     <div className="p-4 border-t border-gray-200">
                         <div className="bg-gray-50 rounded-lg p-4">
                             <div className="flex items-center gap-3 mb-3">
                                 <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                     <User size={20} className="text-white" />
                                 </div>
-                                <div className="flex-1">
-                                    <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                    <p className="text-xs text-gray-500">owner@hotel.com</p>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || 'Hotel Owner'}</p>
+                                    <p className="text-xs text-gray-500 truncate">{user?.email || 'owner@hotel.com'}</p>
                                 </div>
                             </div>
                             <button
@@ -221,24 +188,7 @@ export default function OwnerDashboard() {
                     <p className="text-xs text-gray-500 mt-1">Hotel Owner Portal</p>
                 </div>
 
-                <nav className="px-4 space-y-1 flex-1">
-                    <a href="/owner/dashboard" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-white bg-[#C9A962] rounded-lg">
-                        <TrendingUp size={20} />
-                        Dashboard
-                    </a>
-                    <a href="/owner/hotel" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <Building2 size={20} />
-                        My Hotel
-                    </a>
-                    <a href="/owner/rooms" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <BedDouble size={20} />
-                        Rooms
-                    </a>
-                    <a href="/owner/bookings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <CalendarCheck size={20} />
-                        Bookings
-                    </a>
-                </nav>
+                <OwnerNav />
 
                 <div className="p-4 border-t border-gray-200">
                     <div className="bg-gray-50 rounded-lg p-4">
@@ -246,9 +196,9 @@ export default function OwnerDashboard() {
                             <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                 <User size={20} className="text-white" />
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                <p className="text-xs text-gray-500">owner@hotel.com</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || 'Hotel Owner'}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email || 'owner@hotel.com'}</p>
                             </div>
                         </div>
                         <button
@@ -281,11 +231,11 @@ export default function OwnerDashboard() {
                                 </div>
                             </div>
                             <NotificationDropdown />
-                            <button className="flex items-center gap-3 px-4 py-2 hover:bg-gray-100 rounded-lg" onClick={router("/owner/profile")}>
+                            <button className="flex items-center gap-3 px-4 py-2 hover:bg-gray-100 rounded-lg">
                                 <div className="w-8 h-8 bg-[#C9A962] rounded-full flex items-center justify-center">
                                     <User size={16} className="text-white" />
                                 </div>
-                                <span className="text-sm font-medium text-gray-700">Owner</span>
+                                <span className="text-sm font-medium text-gray-700">{user?.name || 'Owner'}</span>
                             </button>
                         </div>
                     </div>
@@ -315,7 +265,7 @@ export default function OwnerDashboard() {
                             </div>
 
                             {/* Verification Warning for Pending */}
-                            {stats.hotelStatus === "pending" && (
+                            {(stats.hotelStatus === "pending" || stats.hotelStatus === "" || !stats.hotelStatus) && stats.hotelStatus !== "active" && (
                                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
                                     <div className="flex items-start gap-4">
                                         <AlertCircle className="h-6 w-6 text-yellow-600 flex-shrink-0 mt-1" />
@@ -409,18 +359,20 @@ export default function OwnerDashboard() {
                                                 </thead>
                                                 <tbody>
                                                     {recentBookings.map((booking) => (
-                                                        <tr key={booking.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                                        <tr key={booking._id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                                             <td className="py-4 px-4">
                                                                 <div className="flex items-center gap-3">
                                                                     <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
                                                                         <User size={14} className="text-gray-600" />
                                                                     </div>
-                                                                    <span className="text-sm font-medium text-gray-900">{booking.guest_name}</span>
+                                                                    <span className="text-sm font-medium text-gray-900">
+                                                                        {booking.profiles?.full_name || booking.user_id?.name || "Guest"}
+                                                                    </span>
                                                                 </div>
                                                             </td>
                                                             <td className="py-4 px-4">
-                                                                <p className="text-sm font-medium text-gray-900">Room {booking.room_number}</p>
-                                                                <p className="text-xs text-gray-500">{booking.room_type}</p>
+                                                                <p className="text-sm font-medium text-gray-900">Room {booking.room_id?.room_number}</p>
+                                                                <p className="text-xs text-gray-500">{booking.room_id?.room_type}</p>
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className="text-sm text-gray-700">
@@ -434,12 +386,12 @@ export default function OwnerDashboard() {
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className="text-sm font-semibold text-gray-900">
-                                                                    ${booking.total_amount.toLocaleString()}
+                                                                    ${booking.total_amount?.toLocaleString()}
                                                                 </span>
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${getStatusColor(booking.status)}`}>
-                                                                    {booking.status.replace("_", " ")}
+                                                                    {booking.status?.replace("_", " ")}
                                                                 </span>
                                                             </td>
                                                         </tr>

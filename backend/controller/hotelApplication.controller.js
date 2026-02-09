@@ -5,9 +5,18 @@ import User from "../models/user.model.js";
 // Submit Hotel Application
 export const submitApplication = async (req, res) => {
   try {
+    // Get authenticated user info
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    
+    if (!user) {
+      return res.status(401).json({ 
+        success: false,
+        message: "User not found" 
+      });
+    }
+
     const {
-      full_name,
-      email,
       phone,
       experience_years,
       hotel_name,
@@ -19,8 +28,8 @@ export const submitApplication = async (req, res) => {
       tax_id,
     } = req.body;
 
-    // Validate required fields
-    if (!full_name || !email || !phone || !experience_years || !hotel_name || 
+    // Validate required fields (name and email come from authenticated user)
+    if (!phone || !experience_years || !hotel_name || 
         !hotel_type || !hotel_location || !number_of_rooms || !description || 
         !business_license || !tax_id) {
       return res.status(400).json({ 
@@ -37,19 +46,19 @@ export const submitApplication = async (req, res) => {
       });
     }
 
-    // Check if email already has an application
-    const existingApplication = await HotelApplication.findOne({ email });
+    // Check if this user already has an application
+    const existingApplication = await HotelApplication.findOne({ email: user.email });
     if (existingApplication) {
       return res.status(409).json({ 
         success: false,
-        message: "An application with this email already exists" 
+        message: "You have already submitted an application" 
       });
     }
 
-    // Create new application
+    // Create new application using authenticated user's info
     const application = await HotelApplication.create({
-      full_name,
-      email,
+      full_name: user.name,
+      email: user.email,
       phone,
       experience_years: Number(experience_years),
       hotel_name,
@@ -201,6 +210,7 @@ export const approveApplication = async (req, res) => {
     const { admin_notes } = req.body;
     const adminId = req.user.id; // From auth middleware
 
+     console.log(id);
     const application = await HotelApplication.findById(id);
 
     if (!application) {
@@ -230,12 +240,19 @@ export const approveApplication = async (req, res) => {
         name: application.full_name,
         email: application.email,
         password: hashedPassword,
-        role: 'owner', // Assuming you'll add 'owner' role
+        role: 'owner',
         isVerified: true
       });
       
       // TODO: Send email with login credentials
       console.log(`Temporary password for ${user.email}: ${tempPassword}`);
+    } else {
+      // User exists, update their role to 'owner' if it's not already
+      if (user.role !== 'owner') {
+        user.role = 'owner';
+        await user.save();
+        console.log(`Updated user ${user.email} role to 'owner'`);
+      }
     }
 
     // Create Hotel record

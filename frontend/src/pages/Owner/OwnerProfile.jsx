@@ -3,6 +3,7 @@ import { Building2, TrendingUp, BedDouble, CalendarCheck, User, LogOut, Mail, Ph
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
+import OwnerNav from "@/components/owner/OwnerNav";
 
 export default function OwnerProfile() {
     const [profile, setProfile] = useState(null);
@@ -80,24 +81,7 @@ export default function OwnerProfile() {
                     <p className="text-xs text-gray-500 mt-1">Hotel Owner Portal</p>
                 </div>
 
-                <nav className="px-4 space-y-1 flex-1">
-                    <a href="/owner/dashboard" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <TrendingUp size={20} />
-                        Dashboard
-                    </a>
-                    <a href="/owner/hotel" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <Building2 size={20} />
-                        My Hotel
-                    </a>
-                    <a href="/owner/rooms" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <BedDouble size={20} />
-                        Rooms
-                    </a>
-                    <a href="/owner/bookings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">
-                        <CalendarCheck size={20} />
-                        Bookings
-                    </a>
-                </nav>
+                <OwnerNav />
 
                 <div className="p-4 border-t border-gray-200">
                     <div className="bg-gray-50 rounded-lg p-4">

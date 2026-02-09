@@ -6,6 +6,9 @@ import {
     User, CreditCard, ArrowLeft, ArrowRight, MapPin, Clock
 } from "lucide-react";
 import Header from "../../components/layout/Header";
+import bookingService from "../../services/bookingService";
+import { getRoomById } from "../../services/roomService";
+import { toast } from "sonner";
 
 // --- UTILITY ---
 const cn = (...classes) => classes.filter(Boolean).join(" ");
@@ -44,15 +47,7 @@ const Label = ({ className = "", children, ...props }) => {
     );
 };
 
-// Mock room data
-const allRooms = [
-    { id: 1, name: "Deluxe Room", type: "deluxe", price: 299, image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?q=80&w=800", description: "Elegant comfort with stunning city views and premium amenities.", capacity: 2, size: "35m²", amenities: ["Free WiFi", "Air Conditioning", "City View", "Mini Bar", "Room Service"], rating: 4.8 },
-    { id: 2, name: "Executive Suite", type: "suite", price: 499, image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=800", description: "Spacious luxury with separate living area and panoramic views.", capacity: 3, size: "55m²", amenities: ["Free WiFi", "Air Conditioning", "Living Room", "Kitchen", "Ocean View", "Balcony"], rating: 4.9 },
-    { id: 3, name: "Standard Room", type: "standard", price: 199, image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?q=80&w=800", description: "Comfortable and cozy, perfect for business or leisure stays.", capacity: 2, size: "25m²", amenities: ["Free WiFi", "Air Conditioning", "Work Desk"], rating: 4.6 },
-    { id: 4, name: "Premium Deluxe", type: "deluxe", price: 349, image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=800", description: "Enhanced deluxe experience with corner views.", capacity: 2, size: "40m²", amenities: ["Free WiFi", "Air Conditioning", "Mini Bar"], rating: 4.8 },
-    { id: 5, name: "Presidential Suite", type: "suite", price: 899, image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?q=80&w=800", description: "The ultimate luxury with private butler service.", capacity: 4, size: "120m²", amenities: ["Free WiFi", "Butler", "Spa Access", "Private Pool", "Jacuzzi"], rating: 5.0 },
-    { id: 6, name: "Economy Room", type: "standard", price: 149, image: "https://images.unsplash.com/photo-1505691938895-1758d7feb511?q=80&w=800", description: "Budget-friendly option without compromising comfort.", capacity: 2, size: "20m²", amenities: ["Free WiFi", "En-suite Bathroom"], rating: 4.4 },
-];
+// Mock room data removed
 
 const Booking = () => {
     const { id } = useParams();
@@ -73,11 +68,22 @@ const Booking = () => {
     const today = new Date().toISOString().split('T')[0];
 
     useEffect(() => {
-        const foundRoom = allRooms.find(r => r.id === parseInt(id));
-        if (foundRoom) {
-            setRoom(foundRoom);
-        } else {
-            navigate('/rooms');
+        const fetchRoom = async () => {
+            try {
+                const response = await getRoomById(id);
+                // API returns room object directly or wrapped. 
+                // Based on roomService: return await apiClient.get(...) -> returns data.
+                // AdminRooms.jsx expected room structure.
+                setRoom(response);
+            } catch (error) {
+                console.error("Error fetching room:", error);
+                toast.error("Failed to load room details");
+                navigate('/rooms');
+            }
+        };
+
+        if (id) {
+            fetchRoom();
         }
     }, [id, navigate]);
 
@@ -91,26 +97,47 @@ const Booking = () => {
 
     const calculateTotal = () => {
         if (!room) return 0;
-        return room.price * calculateNights();
+        return room.price_per_night * calculateNights();
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        
+
         // Validation
         if (!bookingData.checkIn || !bookingData.checkOut) {
-            alert("Please select check-in and check-out dates");
+            toast.error("Please select check-in and check-out dates");
             return;
         }
         if (!bookingData.fullName || !bookingData.email || !bookingData.phone) {
-            alert("Please fill in all required fields");
+            toast.error("Please fill in all required fields");
             return;
         }
 
-        // Generate booking ID
-        const generatedId = `BK${Date.now()}`;
-        setBookingId(generatedId);
-        setShowConfirmation(true);
+        try {
+            const totalAmount = calculateTotal();
+            const nights = calculateNights();
+
+            const newBooking = {
+                room_id: room._id, // MongoDB ID
+                check_in: bookingData.checkIn,
+                check_out: bookingData.checkOut,
+                guests: bookingData.guests,
+                total_amount: totalAmount,
+                special_requests: bookingData.specialRequests,
+                fullName: bookingData.fullName,
+                email: bookingData.email,
+                phone: bookingData.phone
+            };
+
+            const response = await bookingService.createBooking(newBooking);
+
+            setBookingId(response._id);
+            setShowConfirmation(true);
+            toast.success("Booking created successfully!");
+        } catch (error) {
+            console.error("Booking error:", error);
+            toast.error(error.response?.data?.message || "Failed to create booking");
+        }
     };
 
     if (!room) {
@@ -160,7 +187,7 @@ const Booking = () => {
                                 <div className="space-y-4">
                                     <div>
                                         <p className="text-sm text-muted-foreground mb-1">Room</p>
-                                        <p className="text-lg font-semibold">{room.name}</p>
+                                        <p className="text-lg font-semibold">{room.room_type} Room</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground mb-1">Guest Name</p>
@@ -180,7 +207,7 @@ const Booking = () => {
                                         <div className="flex justify-between items-baseline">
                                             <div>
                                                 <p className="text-sm text-muted-foreground">Total Amount</p>
-                                                <p className="text-xs text-muted-foreground mt-1">{calculateNights()} night{calculateNights() > 1 ? 's' : ''} × ${room.price}</p>
+                                                <p className="text-xs text-muted-foreground mt-1">{calculateNights()} night{calculateNights() > 1 ? 's' : ''} × ${room.price_per_night}</p>
                                             </div>
                                             <p className="text-4xl font-bold text-[#C5A059]">${calculateTotal()}</p>
                                         </div>
@@ -218,7 +245,7 @@ const Booking = () => {
     return (
         <div className="min-h-screen bg-background">
             <Header />
-            
+
             {/* Header */}
             <header className="pt-32 pb-12 px-6 container mx-auto">
                 <Link to="/rooms" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
@@ -364,17 +391,17 @@ const Booking = () => {
                         <div className="bg-white rounded-2xl shadow-elegant border border-border overflow-hidden sticky top-24">
                             {/* Room Image */}
                             <div className="relative h-48 overflow-hidden">
-                                <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
+                                <img src={room.primary_image || room.images?.[0] || "/placeholder-room.jpg"} alt="Room" className="w-full h-full object-cover" />
                                 <div className="absolute top-4 right-4">
                                     <span className="px-3 py-1 bg-[#C5A059] text-white text-xs font-semibold rounded-full shadow-lg">
-                                        ${room.price}/night
+                                        ${room.price_per_night}/night
                                     </span>
                                 </div>
                             </div>
 
                             {/* Room Details */}
                             <div className="p-6">
-                                <h3 className="text-2xl font-serif font-bold mb-2">{room.name}</h3>
+                                <h3 className="text-2xl font-serif font-bold mb-2">{room.room_type} Room</h3>
                                 <p className="text-sm text-muted-foreground mb-6">{room.description}</p>
 
                                 {/* Room Stats */}
@@ -389,19 +416,19 @@ const Booking = () => {
                                     </div>
                                     <div className="text-center">
                                         <Star className="h-5 w-5 mx-auto mb-1 text-[#C5A059] fill-[#C5A059]" />
-                                        <p className="text-xs text-muted-foreground">{room.rating}</p>
+                                        <p className="text-xs text-muted-foreground">4.8</p>
                                     </div>
                                 </div>
 
                                 {/* Pricing Breakdown */}
                                 <div className="space-y-3">
                                     <h4 className="font-semibold text-sm uppercase tracking-wider text-muted-foreground">Pricing Summary</h4>
-                                    
+
                                     {calculateNights() > 0 ? (
                                         <>
                                             <div className="flex justify-between text-sm">
-                                                <span className="text-muted-foreground">${room.price} × {calculateNights()} night{calculateNights() > 1 ? 's' : ''}</span>
-                                                <span className="font-semibold">${room.price * calculateNights()}</span>
+                                                <span className="text-muted-foreground">${room.price_per_night} × {calculateNights()} night{calculateNights() > 1 ? 's' : ''}</span>
+                                                <span className="font-semibold">${room.price_per_night * calculateNights()}</span>
                                             </div>
                                             <div className="flex justify-between text-sm pb-3 border-b border-border">
                                                 <span className="text-muted-foreground">Service fee</span>

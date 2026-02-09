@@ -9,7 +9,6 @@ export function AdminSidebar({ activePage = "dashboard" }) {
   const navItems = [
     { id: "dashboard", href: "/dashboard", icon: TrendingUp, label: "Dashboard" },
     { id: "rooms", href: "/admin/rooms", icon: BedDouble, label: "Rooms" },
-    { id: "bookings", href: "/admin/booking", icon: CalendarDays, label: "Bookings" },
     { id: "guests", href: "/admin/guests", icon: Users, label: "Guests" },
     { id: "hotel-owners", href: "/admin/hotel-owners", icon: Building2, label: "Hotel Owners" },
   ];

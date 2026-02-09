@@ -1,12 +1,17 @@
 import { useState, useRef, useEffect } from "react";
 import { Bell, X, Check, Clock, AlertCircle, Info } from "lucide-react";
 
-export function NotificationDropdown() {
+export function NotificationDropdown({
+  notifications: propNotifications,
+  onMarkAsRead,
+  onMarkAllRead,
+  onDelete
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Mock notifications data
-  const [notifications, setNotifications] = useState([
+  // Mock notifications data (fallback)
+  const [internalNotifications, setInternalNotifications] = useState([
     {
       id: 1,
       type: "booking",
@@ -45,6 +50,9 @@ export function NotificationDropdown() {
     },
   ]);
 
+  // Use props if available, otherwise internal state
+  const notifications = propNotifications || internalNotifications;
+
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event) {
@@ -61,18 +69,30 @@ export function NotificationDropdown() {
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const markAsRead = (id) => {
-    setNotifications(notifications.map(n => 
-      n.id === id ? { ...n, read: true } : n
-    ));
+  const handleMarkAsRead = (id) => {
+    if (onMarkAsRead) {
+      onMarkAsRead(id);
+    } else {
+      setInternalNotifications(internalNotifications.map(n =>
+        n.id === id ? { ...n, read: true } : n
+      ));
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })));
+  const handleMarkAllAsRead = () => {
+    if (onMarkAllRead) {
+      onMarkAllRead();
+    } else {
+      setInternalNotifications(internalNotifications.map(n => ({ ...n, read: true })));
+    }
   };
 
-  const deleteNotification = (id) => {
-    setNotifications(notifications.filter(n => n.id !== id));
+  const handleDelete = (id) => {
+    if (onDelete) {
+      onDelete(id);
+    } else {
+      setInternalNotifications(internalNotifications.filter(n => n.id !== id));
+    }
   };
 
   const getIcon = (iconType) => {
@@ -108,7 +128,7 @@ export function NotificationDropdown() {
   return (
     <div className="relative" ref={dropdownRef}>
       {/* Notification Button */}
-      <button 
+      <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors"
       >
@@ -132,8 +152,8 @@ export function NotificationDropdown() {
               )}
             </div>
             {unreadCount > 0 && (
-              <button 
-                onClick={markAllAsRead}
+              <button
+                onClick={handleMarkAllAsRead}
                 className="text-xs font-medium text-[#C9A962] hover:text-[#B89952] transition-colors"
               >
                 Mark all as read
@@ -152,9 +172,8 @@ export function NotificationDropdown() {
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${
-                    !notification.read ? "bg-blue-50/30" : ""
-                  }`}
+                  className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${!notification.read ? "bg-blue-50/30" : ""
+                    }`}
                 >
                   <div className="flex gap-3">
                     {/* Icon */}
@@ -166,9 +185,8 @@ export function NotificationDropdown() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1">
-                          <h4 className={`text-sm font-semibold ${
-                            !notification.read ? "text-gray-900" : "text-gray-700"
-                          }`}>
+                          <h4 className={`text-sm font-semibold ${!notification.read ? "text-gray-900" : "text-gray-700"
+                            }`}>
                             {notification.title}
                             {!notification.read && (
                               <span className="ml-2 w-2 h-2 bg-blue-600 rounded-full inline-block"></span>
@@ -186,7 +204,7 @@ export function NotificationDropdown() {
                         <div className="flex gap-1 flex-shrink-0">
                           {!notification.read && (
                             <button
-                              onClick={() => markAsRead(notification.id)}
+                              onClick={() => handleMarkAsRead(notification.id)}
                               className="p-1 hover:bg-gray-200 rounded transition-colors"
                               title="Mark as read"
                             >
@@ -194,7 +212,7 @@ export function NotificationDropdown() {
                             </button>
                           )}
                           <button
-                            onClick={() => deleteNotification(notification.id)}
+                            onClick={() => handleDelete(notification.id)}
                             className="p-1 hover:bg-gray-200 rounded transition-colors"
                             title="Delete"
                           >
