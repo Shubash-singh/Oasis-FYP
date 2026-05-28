@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Star, Building2, User, LogOut, MessageSquare, ThumbsUp, Filter, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import OwnerNav from "@/components/owner/OwnerNav";
@@ -7,7 +8,10 @@ import { format } from "date-fns";
 import { getOwnerHotels } from "../../services/hotelService";
 import reviewService from "../../services/reviewService";
 
+import useLogout from "../../hooks/useLogout";
+
 export default function OwnerReviews() {
+    const { user } = useSelector((state) => state.auth);
     const [reviews, setReviews] = useState([]);
     const [hotelId, setHotelId] = useState(null);
     const [averageRating, setAverageRating] = useState(0);
@@ -18,15 +22,11 @@ export default function OwnerReviews() {
         fiveStar: 0,
         responseRate: 100
     });
-    const [user, setUser] = useState(null);
 
     const navigate = useNavigate();
+    const handleLogout = useLogout();
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
         fetchReviews();
     }, []);
 
@@ -72,12 +72,6 @@ export default function OwnerReviews() {
         } finally {
             setIsLoading(false);
         }
-    };
-
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = "/auth";
     };
 
     const renderStars = (rating) => {
@@ -282,7 +276,7 @@ export default function OwnerReviews() {
                                                             </h4>
                                                             <span className="text-xs text-gray-500">•</span>
                                                             <span className="text-xs text-gray-500">
-                                                                {format(new Date(review.createdAt), "MMM dd, yyyy")}
+                                                                {review.createdAt ? format(new Date(review.createdAt), "MMM dd, yyyy") : "N/A"}
                                                             </span>
                                                         </div>
                                                         <div className="mt-1">

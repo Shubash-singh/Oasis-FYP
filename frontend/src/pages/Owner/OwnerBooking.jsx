@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
 // import Sidebar from "../../";
 import Header from "../../components/layout/Header";
 import { Search, Filter, Calendar, CheckCircle, XCircle, Clock, MoreVertical, Eye, ChevronLeft, ChevronRight, User, Mail, Phone, MapPin, Building2, LogOut, Hotel, LogIn, LogOut as LogOutIcon } from "lucide-react";
@@ -16,11 +17,12 @@ import {
 import Pagination from "@/components/ui/Pagination";
 import OwnerNav from "@/components/owner/OwnerNav";
 import { NotificationDropdown } from "../../components/admin/NotificationDropdown";
+import useLogout from "../../hooks/useLogout";
 
 export default function OwnerBookings() {
+  const { user } = useSelector((state) => state.auth);
   const [bookings, setBookings] = useState([]);
   const [hotel, setHotel] = useState(null);
-  const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -32,10 +34,6 @@ export default function OwnerBookings() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
     fetchData();
   }, []);
 
@@ -105,10 +103,7 @@ export default function OwnerBookings() {
     }
   };
 
-  const handleLogout = () => {
-    console.log("Logging out...");
-    window.location.href = "/";
-  };
+  const handleLogout = useLogout();
 
 
   const filteredBookings = bookings.filter(booking => {
@@ -163,10 +158,10 @@ export default function OwnerBookings() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900 truncate">
-                    {user?.name || 'Hotel Owner'}
+                    {user?.name || "Hotel Owner"}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
-                    {user?.email || 'owner@hotel.com'}
+                    {user?.email}
                   </p>
                 </div>
               </div>
@@ -222,10 +217,10 @@ export default function OwnerBookings() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 truncate">
-                  {user?.name || 'Hotel Owner'}
+                  {user?.name || "Hotel Owner"}
                 </p>
                 <p className="text-xs text-gray-500 truncate">
-                  {user?.email || 'owner@hotel.com'}
+                  {user?.email}
                 </p>
               </div>
             </div>
@@ -351,6 +346,7 @@ export default function OwnerBookings() {
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Room</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Check-in/Out</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Amount</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Payment</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Status</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-500">Actions</th>
                     </tr>
@@ -394,14 +390,25 @@ export default function OwnerBookings() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="text-sm text-gray-600">
-                              <p>{format(new Date(booking.check_in), "MMM dd, yyyy")}</p>
+                              <p>{booking.check_in ? format(new Date(booking.check_in), "MMM dd, yyyy") : "N/A"}</p>
                               <p className="text-gray-400">to</p>
-                              <p>{format(new Date(booking.check_out), "MMM dd, yyyy")}</p>
+                              <p>{booking.check_out ? format(new Date(booking.check_out), "MMM dd, yyyy") : "N/A"}</p>
                             </div>
                           </td>
                           <td className="px-6 py-4">
-                            <p className="font-medium text-gray-900">${booking.total_amount?.toLocaleString()}</p>
+                            <p className="font-medium text-gray-900">NRP {booking.total_amount?.toLocaleString()}</p>
                           </td>
+                          <td className="px-6 py-4">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              booking.payment_status === 'completed' ? 'bg-green-100 text-green-700' : 
+                              booking.payment_status === 'failed' ? 'bg-red-100 text-red-700' : 
+                              'bg-gray-100 text-gray-700'
+                            }`}>
+                              {booking.payment_status || 'Pending'}
+                            </span>
+                            {booking.transaction_id && <p className="text-[10px] text-gray-400 mt-1 uppercase">ID: {booking.transaction_id.slice(-8)}</p>}
+                          </td>
+
                           <td className="px-6 py-4">
                             <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${getStatusColor(booking.status)}`}>
                               {booking.status.replace("_", " ")}
@@ -553,13 +560,13 @@ export default function OwnerBookings() {
                   <div>
                     <p className="text-sm text-gray-500 mb-1">Check-in</p>
                     <p className="font-medium text-gray-900">
-                      {format(new Date(selectedBooking.check_in), "EEEE, MMM dd, yyyy")}
+                      {selectedBooking.check_in ? format(new Date(selectedBooking.check_in), "EEEE, MMM dd, yyyy") : "N/A"}
                     </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500 mb-1">Check-out</p>
                     <p className="font-medium text-gray-900">
-                      {format(new Date(selectedBooking.check_out), "EEEE, MMM dd, yyyy")}
+                      {selectedBooking.check_out ? format(new Date(selectedBooking.check_out), "EEEE, MMM dd, yyyy") : "N/A"}
                     </p>
                   </div>
                 </div>
@@ -573,16 +580,37 @@ export default function OwnerBookings() {
                 </div>
               )}
 
-              {/* Payment Summary */}
-              <div className="border-t border-gray-200 pt-6 flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-500">Total Amount</p>
-                  <p className="text-xs text-gray-400">Including taxes & fees</p>
-                </div>
-                <p className="text-3xl font-bold text-gray-900">
-                  ${selectedBooking.total_amount?.toLocaleString()}
-                </p>
-              </div>
+               {/* Payment Summary */}
+               <div className="border-t border-gray-200 pt-6">
+                 <div className="flex items-center justify-between mb-4">
+                   <div>
+                     <p className="text-sm text-gray-500">Payment Status</p>
+                     <p className="text-xs text-gray-400">Method: {selectedBooking.payment_method?.toUpperCase() || 'KHALTI'}</p>
+                   </div>
+                   <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                     selectedBooking.payment_status === 'completed' ? 'bg-green-100 text-green-700' : 
+                     selectedBooking.payment_status === 'failed' ? 'bg-red-100 text-red-700' : 
+                     'bg-gray-100 text-gray-700'
+                   }`}>
+                     {selectedBooking.payment_status || 'Pending'}
+                   </span>
+                 </div>
+                 {selectedBooking.transaction_id && (
+                   <div className="flex justify-between text-sm mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100 italic">
+                     <span className="text-gray-500">Transaction ID:</span>
+                     <span className="font-mono font-bold">{selectedBooking.transaction_id}</span>
+                   </div>
+                 )}
+                 <div className="flex items-center justify-between">
+                   <div>
+                     <p className="text-sm text-gray-500">Total Amount</p>
+                     <p className="text-xs text-gray-400">Including taxes & fees</p>
+                   </div>
+                   <p className="text-3xl font-bold text-gray-900">
+                     NRP {selectedBooking.total_amount?.toLocaleString()}
+                   </p>
+                 </div>
+               </div>
 
               {/* Action Buttons in Modal */}
               <div className="flex gap-3 justify-end pt-4 border-t border-gray-100">

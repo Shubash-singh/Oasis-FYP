@@ -3,12 +3,14 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
     Calendar, Users, Maximize, Star, Check, Mail, Phone,
-    User, CreditCard, ArrowLeft, ArrowRight, MapPin, Clock
+    User, ArrowLeft, ArrowRight, AlertTriangle
 } from "lucide-react";
 import Header from "../../components/layout/Header";
 import bookingService from "../../services/bookingService";
-import { getRoomById } from "../../services/roomService";
+import { getRoomById, checkRoomAvailability } from "../../services/roomService";
 import { toast } from "sonner";
+
+const API_BASE_URL = "http://localhost:5000";
 
 // --- UTILITY ---
 const cn = (...classes) => classes.filter(Boolean).join(" ");
@@ -64,16 +66,18 @@ const Booking = () => {
     });
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [bookingId, setBookingId] = useState("");
+    const [availability, setAvailability] = useState(null);
+    const [checkingAvailability, setCheckingAvailability] = useState(false);
 
     const today = new Date().toISOString().split('T')[0];
+    const roomsPacked = availability?.rooms_packed === true;
+    const roomsRemaining = availability?.rooms_remaining ?? null;
 
     useEffect(() => {
         const fetchRoom = async () => {
             try {
                 const response = await getRoomById(id);
-                // API returns room object directly or wrapped. 
-                // Based on roomService: return await apiClient.get(...) -> returns data.
-                // AdminRooms.jsx expected room structure.
+                console.log(response)
                 setRoom(response);
             } catch (error) {
                 console.error("Error fetching room:", error);
@@ -86,6 +90,39 @@ const Booking = () => {
             fetchRoom();
         }
     }, [id, navigate]);
+
+    useEffect(() => {
+        const fetchAvailability = async () => {
+            if (!id || !bookingData.checkIn || !bookingData.checkOut) {
+                setAvailability(null);
+                return;
+            }
+
+            const checkIn = new Date(bookingData.checkIn);
+            const checkOut = new Date(bookingData.checkOut);
+            if (checkOut <= checkIn) {
+                setAvailability(null);
+                return;
+            }
+
+            setCheckingAvailability(true);
+            try {
+                const data = await checkRoomAvailability(
+                    id,
+                    bookingData.checkIn,
+                    bookingData.checkOut
+                );
+                setAvailability(data);
+            } catch (error) {
+                console.error("Availability check failed:", error);
+                setAvailability(null);
+            } finally {
+                setCheckingAvailability(false);
+            }
+        };
+
+        fetchAvailability();
+    }, [id, bookingData.checkIn, bookingData.checkOut]);
 
     const calculateNights = () => {
         if (!bookingData.checkIn || !bookingData.checkOut) return 0;
@@ -100,6 +137,17 @@ const Booking = () => {
         return room.price_per_night * calculateNights();
     };
 
+    const getImageUrl = (room) => {
+        let imgPath = room.primary_image || room.hotel_id?.primary_image || room.images?.[0];
+        if (imgPath) {
+            if (imgPath.startsWith('http')) {
+                return imgPath;
+            }
+            return `${API_BASE_URL}${imgPath}`;
+        }
+        return "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=500";
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -110,6 +158,11 @@ const Booking = () => {
         }
         if (!bookingData.fullName || !bookingData.email || !bookingData.phone) {
             toast.error("Please fill in all required fields");
+            return;
+        }
+
+        if (roomsPacked) {
+            toast.error("Rooms are packed for the selected dates. Please choose different dates.");
             return;
         }
 
@@ -130,14 +183,34 @@ const Booking = () => {
             };
 
             const response = await bookingService.createBooking(newBooking);
+            const bookingId = response._id;
+            setBookingId(bookingId);
 
-            setBookingId(response._id);
-            setShowConfirmation(true);
-            toast.success("Booking created successfully!");
+            if (response.assigned_room) {
+                toast.info(response.message || `Assigned to Room ${response.assigned_room.room_number}`);
+            }
+
+            // Initiate Khalti Payment
+            const paymentResponse = await bookingService.initiatePayment({
+                bookingId: bookingId,
+                amount: totalAmount,
+                purchase_order_id: bookingId,
+                purchase_order_name: `${room.room_type} Room Booking`,
+                return_url: `${window.location.origin}/payment-verification`
+            });
+
+            if (paymentResponse.success && paymentResponse.data.payment_url) {
+                toast.success("Booking created! Redirecting to Khalti for payment...");
+                window.location.href = paymentResponse.data.payment_url;
+            } else {
+                setShowConfirmation(true);
+                toast.success("Booking created successfully!");
+            }
         } catch (error) {
-            console.error("Booking error:", error);
-            toast.error(error.response?.data?.message || "Failed to create booking");
+            console.error("Booking/Payment error:", error);
+            toast.error(error.response?.data?.message || "Failed to create booking or initiate payment");
         }
+
     };
 
     if (!room) {
@@ -373,10 +446,43 @@ const Booking = () => {
                                 </div>
                             </div>
 
+                            {bookingData.checkIn && bookingData.checkOut && (
+                                <motion.div className="mb-6">
+                                    {checkingAvailability ? (
+                                        <p className="text-sm text-muted-foreground">Checking availability...</p>
+                                    ) : roomsPacked ? (
+                                        <motion.div
+                                            role="alert"
+                                            initial={{ opacity: 0, y: -8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+                                        >
+                                            <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                                            <div>
+                                                <p className="font-semibold text-red-800">Rooms are packed</p>
+                                                <p className="text-sm text-red-700 mt-1">
+                                                    This hotel has no rooms left for your selected dates.
+                                                    Please try different check-in or check-out dates.
+                                                </p>
+                                            </div>
+                                        </motion.div>
+                                    ) : roomsRemaining !== null ? (
+                                        <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+                                            {roomsRemaining} room{roomsRemaining !== 1 ? "s" : ""} available for these dates
+                                        </p>
+                                    ) : null}
+                                </motion.div>
+                            )}
+
                             {/* Submit Button */}
-                            <Button type="submit" variant="gold" className="w-full py-6 text-base uppercase tracking-widest font-bold">
-                                Complete Booking
-                                <ArrowRight className="h-5 w-5 ml-2" />
+                            <Button
+                                type="submit"
+                                variant="gold"
+                                disabled={roomsPacked || checkingAvailability}
+                                className="w-full py-6 text-base uppercase tracking-widest font-bold"
+                            >
+                                {roomsPacked ? "Rooms Packed — Unavailable" : "Complete Booking"}
+                                {!roomsPacked && <ArrowRight className="h-5 w-5 ml-2" />}
                             </Button>
                         </form>
                     </motion.div>
@@ -391,10 +497,10 @@ const Booking = () => {
                         <div className="bg-white rounded-2xl shadow-elegant border border-border overflow-hidden sticky top-24">
                             {/* Room Image */}
                             <div className="relative h-48 overflow-hidden">
-                                <img src={room.primary_image || room.images?.[0] || "/placeholder-room.jpg"} alt="Room" className="w-full h-full object-cover" />
+                                <img src={getImageUrl(room)} alt="Room" className="w-full h-full object-cover" />
                                 <div className="absolute top-4 right-4">
                                     <span className="px-3 py-1 bg-[#C5A059] text-white text-xs font-semibold rounded-full shadow-lg">
-                                        ${room.price_per_night}/night
+                                        NRP {room.price_per_night}/night
                                     </span>
                                 </div>
                             </div>
@@ -427,16 +533,16 @@ const Booking = () => {
                                     {calculateNights() > 0 ? (
                                         <>
                                             <div className="flex justify-between text-sm">
-                                                <span className="text-muted-foreground">${room.price_per_night} × {calculateNights()} night{calculateNights() > 1 ? 's' : ''}</span>
-                                                <span className="font-semibold">${room.price_per_night * calculateNights()}</span>
+                                                <span className="text-muted-foreground">NRP {room.price_per_night} × {calculateNights()} night{calculateNights() > 1 ? 's' : ''}</span>
+                                                <span className="font-semibold">NRP {room.price_per_night * calculateNights()}</span>
                                             </div>
                                             <div className="flex justify-between text-sm pb-3 border-b border-border">
                                                 <span className="text-muted-foreground">Service fee</span>
-                                                <span className="font-semibold">$0</span>
+                                                <span className="font-semibold">NRP 0</span>
                                             </div>
                                             <div className="flex justify-between items-baseline pt-2">
                                                 <span className="font-semibold">Total</span>
-                                                <span className="text-3xl font-bold text-[#C5A059]">${calculateTotal()}</span>
+                                                <span className="text-3xl font-bold text-[#C5A059]">NRP {calculateTotal()}</span>
                                             </div>
                                         </>
                                     ) : (

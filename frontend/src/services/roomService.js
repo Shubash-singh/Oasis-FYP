@@ -160,6 +160,29 @@ export const getPublicRooms = async (filters = {}) => {
   }
 };
 
+// Check availability for a room/hotel on selected dates (public)
+export const checkRoomAvailability = async (roomId, checkIn, checkOut) => {
+  try {
+    const params = new URLSearchParams();
+    if (checkIn) params.append("check_in", checkIn);
+    if (checkOut) params.append("check_out", checkOut);
+
+    const query = params.toString();
+    const response = await fetch(
+      `${API_BASE_URL}/rooms/${roomId}/availability${query ? `?${query}` : ""}`
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to check availability");
+    }
+
+    return data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 // Get Rooms by Hotel ID
 export const getHotelRooms = async (hotelId) => {
   try {

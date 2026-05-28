@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Building2, TrendingUp, BedDouble, CalendarCheck, User, LogOut, MapPin, Phone, Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import { getOwnerHotels } from "../../services/hotelService";
 import { toast } from "sonner";
 import OwnerNav from "@/components/owner/OwnerNav";
+import useLogout from "../../hooks/useLogout";
+
+
+
 
 export default function OwnerHotel() {
+    const { user } = useSelector((state) => state.auth);
     const [hotel, setHotel] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -73,10 +79,7 @@ export default function OwnerHotel() {
         }
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     const statusInfo = hotel ? getStatusInfo(hotel.status) : null;
 
@@ -97,9 +100,9 @@ export default function OwnerHotel() {
                             <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                 <User size={20} className="text-white" />
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                <p className="text-xs text-gray-500">owner@hotel.com</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                             </div>
                         </div>
                         <button

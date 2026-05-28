@@ -8,7 +8,10 @@ import OwnerNav from "../../components/owner/OwnerNav";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
+import useLogout from "../../hooks/useLogout";
+
 export default function OwnerChat() {
+    const { user } = useSelector((state) => state.auth);
     const [conversations, setConversations] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [messages, setMessages] = useState([]);
@@ -99,10 +102,7 @@ export default function OwnerChat() {
         setNewMessage("");
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
 
     return (
@@ -123,8 +123,8 @@ export default function OwnerChat() {
                                 <User size={20} className="text-white" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-gray-900 truncate">{currentUser?.name || 'Hotel Owner'}</p>
-                                <p className="text-xs text-gray-500 truncate">{currentUser?.email || 'owner@hotel.com'}</p>
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                             </div>
                         </div>
                         <button
@@ -222,7 +222,7 @@ export default function OwnerChat() {
                                                     }`}>
                                                     <p>{msg.message}</p>
                                                     <p className={`text-[10px] mt-1 ${isOwn ? "text-white/70" : "text-gray-400"}`}>
-                                                        {format(new Date(msg.createdAt), "HH:mm")}
+                                                        {msg.createdAt ? format(new Date(msg.createdAt), "HH:mm") : ""}
                                                     </p>
                                                 </div>
                                             </div>

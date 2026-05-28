@@ -29,6 +29,21 @@ const bookingSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    payment_status: {
+      type: String,
+      enum: ["pending", "completed", "failed"],
+      default: "pending",
+    },
+    payment_method: {
+      type: String,
+      default: "khalti",
+    },
+    pidx: {
+      type: String,
+    },
+    transaction_id: {
+      type: String,
+    },
     status: {
       type: String,
       enum: ["pending", "confirmed", "checked_in", "checked_out", "cancelled"],
@@ -42,6 +57,7 @@ const bookingSchema = new mongoose.Schema(
        email: { type: String, required: true },
        phone: { type: String, required: true },
     }
+
   },
   { timestamps: true }
 );

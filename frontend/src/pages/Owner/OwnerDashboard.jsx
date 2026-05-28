@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Building2, DoorOpen, CalendarCheck, DollarSign, Clock, AlertCircle, User, LogOut, TrendingUp, BedDouble, Hotel } from "lucide-react";
 import { format } from "date-fns";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
@@ -7,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import OwnerNav from "@/components/owner/OwnerNav";
 import bookingService from "../../services/bookingService";
 import { getOwnerRooms } from "../../services/roomService";
+import useLogout from "../../hooks/useLogout";
 
 export default function OwnerDashboard() {
     const [stats, setStats] = useState({
@@ -20,16 +22,12 @@ export default function OwnerDashboard() {
         hotelLocation: "",
     });
     const [recentBookings, setRecentBookings] = useState([]);
+    const { user } = useSelector((state) => state.auth);
     const [isLoading, setIsLoading] = useState(true);
-    const [user, setUser] = useState(null);
 
-    const router = useNavigate();
+    const navigate = useNavigate();
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
         fetchDashboardData();
     }, []);
 
@@ -121,12 +119,7 @@ export default function OwnerDashboard() {
         }
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     // If no hotel registered
     if (!isLoading && !stats.hasHotel) {
@@ -322,7 +315,7 @@ export default function OwnerDashboard() {
                                         <div>
                                             <p className="text-sm font-medium text-gray-500">Total Revenue</p>
                                             <p className="text-3xl font-bold text-gray-900 mt-2">
-                                                ${stats.totalRevenue.toLocaleString()}
+                                                NRP {stats.totalRevenue.toLocaleString()}
                                             </p>
                                         </div>
                                         <div className="p-3 bg-green-50 rounded-lg">
@@ -376,17 +369,17 @@ export default function OwnerDashboard() {
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className="text-sm text-gray-700">
-                                                                    {format(new Date(booking.check_in), "MMM dd, yyyy")}
+                                                                    {booking.check_in ? format(new Date(booking.check_in), "MMM dd, yyyy") : "N/A"}
                                                                 </span>
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className="text-sm text-gray-700">
-                                                                    {format(new Date(booking.check_out), "MMM dd, yyyy")}
+                                                                    {booking.check_out ? format(new Date(booking.check_out), "MMM dd, yyyy") : "N/A"}
                                                                 </span>
                                                             </td>
                                                             <td className="py-4 px-4">
                                                                 <span className="text-sm font-semibold text-gray-900">
-                                                                    ${booking.total_amount?.toLocaleString()}
+                                                                    NRP {booking.total_amount?.toLocaleString()}
                                                                 </span>
                                                             </td>
                                                             <td className="py-4 px-4">

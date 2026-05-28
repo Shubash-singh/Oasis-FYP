@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { BedDouble, CalendarDays, Users, TrendingUp, User, LogOut, Plus, Pencil, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,12 +21,14 @@ import {
 } from "@/components/ui/select";
 import { NotificationDropdown } from "../../components/admin/NotificationDropdown";
 import { AdminSidebar } from "../../components/admin/AdminSidebar";
+import useLogout from "../../hooks/useLogout";
 import Pagination from "@/components/ui/Pagination";
 import { getAllRooms, deleteRoom, createRoom, updateRoom } from "@/services/roomService";
 import { getAllHotels } from "@/services/hotelService";
 import { toast } from "sonner";
 
 export default function AdminRooms() {
+    const { user } = useSelector((state) => state.auth);
     const [rooms, setRooms] = useState([]);
     const [hotels, setHotels] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -145,10 +148,7 @@ export default function AdminRooms() {
         });
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     const filteredRooms = rooms.filter(room =>
         room.room_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -180,9 +180,8 @@ export default function AdminRooms() {
                 {/* Header */}
                 <header className="bg-white border-b border-gray-200 px-8 py-4">
                     <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-2xl font-semibold text-gray-800">Rooms Management</h2>
-                            <p className="text-sm text-gray-500 mt-1">Manage hotel rooms and availability</p>
+                        <div className="flex-1 min-w-0">
+
                         </div>
 
                         <div className="flex items-center gap-4">
@@ -412,7 +411,7 @@ export default function AdminRooms() {
                                                             </span>
                                                         </td>
                                                         <td className="py-4 px-4">
-                                                            <span className="font-semibold text-gray-900">${room.price_per_night}</span>
+                                                            <span className="font-semibold text-gray-900">NRP {room.price_per_night}</span>
                                                             <span className="text-gray-500 text-sm">/night</span>
                                                         </td>
                                                         <td className="py-4 px-4">

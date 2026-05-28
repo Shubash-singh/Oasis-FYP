@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { User, LogOut, Calendar, Hotel, MapPin, Users as UsersIcon, Search, Heart, Menu, X, Eye, XCircle, Star } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { User, LogOut, Calendar, Hotel, MapPin, Users as UsersIcon, Search, Heart, Menu, X, Eye, XCircle, Star, CreditCard, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import {
   Dialog,
@@ -24,9 +25,38 @@ import { toast } from "sonner";
 import Header from "../../components/layout/Header";
 import Pagination from "@/components/ui/Pagination";
 import { API_BASE_URL } from "../../services/api";
+import Footer from "../../components/layout/Footer";
+import UserChat from "../../components/chat/UserChat";
+
 
 export default function UserMyBookings() {
   const [bookings, setBookings] = useState([]);
+  const [isInitiatingPayment, setIsInitiatingPayment] = useState(false);
+
+  const handlePayNow = async (booking) => {
+    setIsInitiatingPayment(true);
+    try {
+      const paymentResponse = await bookingService.initiatePayment({
+        bookingId: booking._id,
+        amount: booking.total_amount,
+        purchase_order_id: booking._id,
+        purchase_order_name: `${booking.room_id?.room_type || 'Room'} Room Booking`,
+        return_url: `${window.location.origin}/payment-verification`
+      });
+
+      if (paymentResponse.success && paymentResponse.data.payment_url) {
+        toast.success("Redirecting to Khalti for payment...");
+        window.location.href = paymentResponse.data.payment_url;
+      } else {
+        toast.error("Failed to initiate payment. Please try again.");
+      }
+    } catch (error) {
+      console.error("Payment initiation error:", error);
+      toast.error(error.response?.data?.message || "Failed to initiate payment");
+    } finally {
+      setIsInitiatingPayment(false);
+    }
+  };
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -39,13 +69,28 @@ export default function UserMyBookings() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [chatTarget, setChatTarget] = useState(null);
 
   const navigate = useNavigate();
+
+  const openChat = (booking) => {
+    const ownerId = booking.room_id?.hotel_id?.owner_id;
+    const ownerName = booking.room_id?.hotel_id?.hotel_name || booking.room_id?.hotel_id?.name;
+    if (!ownerId) {
+      toast.error("Hotel host is not available for chat");
+      return;
+    }
+    setChatTarget({
+      ownerId: typeof ownerId === "object" ? ownerId._id : ownerId,
+      ownerName,
+    });
+  };
 
   useEffect(() => {
     const fetchBookings = async () => {
       try {
         const data = await bookingService.getMyBookings();
+        console.log(data)
         setBookings(data);
         setIsLoading(false);
       } catch (error) {
@@ -59,6 +104,12 @@ export default function UserMyBookings() {
   }, []);
 
   const handleCancelBooking = async (bookingId) => {
+    const booking = bookings.find(b => b._id === bookingId);
+    if (booking && booking.payment_status === "completed") {
+      toast.error("Contact hotel for cancellation and refund");
+      return;
+    }
+
     if (!confirm("Are you sure you want to cancel this booking? This action cannot be undone.")) return;
 
     try {
@@ -71,7 +122,8 @@ export default function UserMyBookings() {
       toast.success("Booking cancelled successfully. A confirmation email has been sent.");
     } catch (error) {
       console.error("Error cancelling booking:", error);
-      toast.error("Failed to cancel booking. Please try again.");
+      const errorMsg = error.response?.data?.message || "Failed to cancel booking. Please try again.";
+      toast.error(errorMsg);
     }
   };
 
@@ -132,10 +184,15 @@ export default function UserMyBookings() {
     }
   };
 
-  const getImageUrl = (imagePath) => {
+  const getImageUrl = (room) => {
+    if (!room) return "/placeholder-room.jpg";
+    const imagePath = room.primary_image || room.hotel_id?.primary_image || room.images?.[0];
     if (!imagePath) return "/placeholder-room.jpg";
     if (imagePath.startsWith("http")) return imagePath;
-    return `${API_BASE_URL}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+
+    // Remove '/api' suffix as images are served from root
+    const baseUrl = API_BASE_URL.replace(/\/api$/, '');
+    return `${baseUrl}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
   };
 
   const handleSearchChange = (e) => {
@@ -248,7 +305,7 @@ export default function UserMyBookings() {
                       {/* Hotel Image */}
                       <div className="md:w-80 h-64 md:h-auto relative">
                         <img
-                          src={getImageUrl(booking.room_id?.primary_image || booking.room_id?.images?.[0])}
+                          src={getImageUrl(booking.room_id)}
                           alt={booking.room_id?.room_type}
                           className="w-full h-full object-cover"
                         />
@@ -280,19 +337,19 @@ export default function UserMyBookings() {
                           <div>
                             <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Check-in</p>
                             <p className="text-base font-bold text-gray-900">
-                              {format(new Date(booking.check_in), "MMM dd")}
+                              {booking.check_in ? format(new Date(booking.check_in), "MMM dd") : "N/A"}
                             </p>
                             <p className="text-sm text-gray-600">
-                              {format(new Date(booking.check_in), "yyyy")}
+                              {booking.check_in ? format(new Date(booking.check_in), "yyyy") : ""}
                             </p>
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Check-out</p>
                             <p className="text-base font-bold text-gray-900">
-                              {format(new Date(booking.check_out), "MMM dd")}
+                              {booking.check_out ? format(new Date(booking.check_out), "MMM dd") : "N/A"}
                             </p>
                             <p className="text-sm text-gray-600">
-                              {format(new Date(booking.check_out), "yyyy")}
+                              {booking.check_out ? format(new Date(booking.check_out), "yyyy") : ""}
                             </p>
                           </div>
                           <div>
@@ -309,14 +366,32 @@ export default function UserMyBookings() {
                         <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                           <div>
                             <p className="text-sm text-gray-500 mb-1">Total Amount</p>
-                            <p className="text-3xl font-bold text-gray-900">${booking.total_amount?.toLocaleString()}</p>
+                            <p className="text-3xl font-bold text-gray-900">NRP {booking.total_amount?.toLocaleString()}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                booking.payment_status === 'completed' ? 'bg-green-100 text-green-700' : 
+                                booking.payment_status === 'failed' ? 'bg-red-100 text-red-700' : 
+                                'bg-gray-100 text-gray-700'
+                              }`}>
+                                {booking.payment_status || 'Pending'}
+                              </span>
+                              {booking.transaction_id && <span className="text-[10px] text-gray-400 font-mono">ID: {booking.transaction_id.slice(-8)}</span>}
+                            </div>
                           </div>
+
                           <div className="flex gap-3">
                             <button
                               onClick={() => setSelectedBooking(booking)}
                               className="px-6 py-3 bg-gray-100 text-gray-900 rounded-xl hover:bg-gray-200 transition-colors font-semibold"
                             >
                               View Details
+                            </button>
+                            <button
+                              onClick={() => openChat(booking)}
+                              className="px-6 py-3 border border-[#C5A059] text-[#C5A059] rounded-xl hover:bg-[#C5A059]/5 transition-colors font-semibold flex items-center gap-2"
+                            >
+                              <MessageSquare size={18} />
+                              Chat
                             </button>
                             {booking.status === "checked_out" && (
                               <button
@@ -325,6 +400,16 @@ export default function UserMyBookings() {
                               >
                                 <Star size={18} />
                                 Write Review
+                              </button>
+                            )}
+                            {booking.status !== "cancelled" && booking.payment_status !== "completed" && (
+                              <button
+                                onClick={() => handlePayNow(booking)}
+                                disabled={isInitiatingPayment}
+                                className="px-6 py-3 bg-[#C9A962] text-white rounded-xl hover:bg-[#B8984E] transition-colors font-semibold flex items-center gap-2 disabled:opacity-50"
+                              >
+                                <CreditCard size={18} />
+                                {isInitiatingPayment ? "Redirecting..." : "Pay Now"}
                               </button>
                             )}
                             {(booking.status === "pending" || booking.status === "confirmed") && (
@@ -342,7 +427,7 @@ export default function UserMyBookings() {
                           <p className="text-sm text-gray-500">
                             Booking ID: <span className="font-mono font-semibold text-gray-700">{booking._id}</span>
                             {" • "}
-                            Booked on {format(new Date(booking.createdAt), "MMM dd, yyyy")}
+                            Booked on {booking.createdAt ? format(new Date(booking.createdAt), "MMM dd, yyyy") : "N/A"}
                           </p>
                         </div>
                       </div>
@@ -365,41 +450,10 @@ export default function UserMyBookings() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white mt-20">
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="grid grid-cols-4 gap-8">
-            <div className="col-span-2">
-              <h3 className="text-2xl font-bold mb-4">
-                <span className="text-white">Oasis</span>
-                <span className="text-[#C9A962]"> Gateways</span>
-              </h3>
-              <p className="text-gray-400">Your gateway to unforgettable stays around the world.</p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Quick Links</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="/" className="hover:text-[#C9A962]">Home</a></li>
-                <li><a href="/hotels" className="hover:text-[#C9A962]">Browse Hotels</a></li>
-                <li><a href="/bookings" className="hover:text-[#C9A962]">My Bookings</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Support</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="/contact" className="hover:text-[#C9A962]">Contact Us</a></li>
-                <li><a href="/faq" className="hover:text-[#C9A962]">FAQ</a></li>
-                <li><a href="/help" className="hover:text-[#C9A962]">Help Center</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Oasis Gateways. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
 
       <Dialog open={reviewModalOpen} onOpenChange={setReviewModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] bg-white">
           <DialogHeader>
             <DialogTitle>Write a Review</DialogTitle>
           </DialogHeader>
@@ -435,7 +489,7 @@ export default function UserMyBookings() {
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex flex-row">
             <Button variant="outline" onClick={() => setReviewModalOpen(false)}>
               Cancel
             </Button>
@@ -460,7 +514,7 @@ export default function UserMyBookings() {
             <div className="space-y-6 mt-4">
               <div className="relative">
                 <img
-                  src={selectedBooking.room_id?.primary_image || selectedBooking.room_id?.images?.[0] || "/placeholder-room.jpg"}
+                  src={getImageUrl(selectedBooking.room_id)}
                   alt={selectedBooking.room_id?.room_type}
                   className="w-full h-64 object-cover rounded-xl"
                 />
@@ -486,7 +540,7 @@ export default function UserMyBookings() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Booking Date</p>
-                  <p className="text-gray-900">{format(new Date(selectedBooking.createdAt), "MMMM dd, yyyy")}</p>
+                  <p className="text-gray-900">{selectedBooking.createdAt ? format(new Date(selectedBooking.createdAt), "MMMM dd, yyyy") : "N/A"}</p>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Room</p>
@@ -498,11 +552,11 @@ export default function UserMyBookings() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Check-in</p>
-                  <p className="text-gray-900">{format(new Date(selectedBooking.check_in), "EEEE, MMMM dd, yyyy")}</p>
+                  <p className="text-gray-900">{selectedBooking.check_in ? format(new Date(selectedBooking.check_in), "EEEE, MMMM dd, yyyy") : "N/A"}</p>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-500 mb-1">Check-out</p>
-                  <p className="text-gray-900">{format(new Date(selectedBooking.check_out), "EEEE, MMMM dd, yyyy")}</p>
+                  <p className="text-gray-900">{selectedBooking.check_out ? format(new Date(selectedBooking.check_out), "EEEE, MMMM dd, yyyy") : "N/A"}</p>
                 </div>
               </div>
 
@@ -529,15 +583,67 @@ export default function UserMyBookings() {
               )}
 
               <div className="border-t border-gray-200 pt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <p className="text-lg font-semibold text-gray-900">Payment Status</p>
+                    <p className="text-sm text-gray-500">Method: {selectedBooking.payment_method?.toUpperCase() || 'KHALTI'}</p>
+                  </div>
+                  <span className={`px-4 py-1 rounded-full text-sm font-bold uppercase ${
+                    selectedBooking.payment_status === 'completed' ? 'bg-green-100 text-green-700' : 
+                    selectedBooking.payment_status === 'failed' ? 'bg-red-100 text-red-700' : 
+                    'bg-gray-100 text-gray-700'
+                  }`}>
+                    {selectedBooking.payment_status || 'Pending'}
+                  </span>
+                </div>
+                {selectedBooking.transaction_id && (
+                  <div className="flex justify-between text-sm mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100 italic">
+                    <span className="text-gray-500">Transaction ID:</span>
+                    <span className="font-mono font-bold">{selectedBooking.transaction_id}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-semibold text-gray-900">Total Amount</p>
-                  <p className="text-3xl font-bold text-gray-900">${selectedBooking.total_amount?.toLocaleString()}</p>
+                  <p className="text-3xl font-bold text-gray-900">NRP {selectedBooking.total_amount?.toLocaleString()}</p>
                 </div>
+                {selectedBooking.status !== "cancelled" && selectedBooking.payment_status !== "completed" && (
+                  <div className="mt-6">
+                    <button
+                      onClick={() => handlePayNow(selectedBooking)}
+                      disabled={isInitiatingPayment}
+                      className="w-full px-6 py-3 bg-[#C9A962] text-white rounded-xl hover:bg-[#B8984E] transition-colors font-semibold flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+                    >
+                      <CreditCard size={18} />
+                      {isInitiatingPayment ? "Redirecting to Khalti..." : "Pay Now with Khalti"}
+                    </button>
+                  </div>
+                )}
+                <motion.div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => openChat(selectedBooking)}
+                    className="w-full px-6 py-3 border border-[#C5A059] text-[#C5A059] rounded-xl hover:bg-[#C5A059]/5 transition-colors font-semibold flex items-center justify-center gap-2"
+                  >
+                    <MessageSquare size={18} />
+                    Chat with Host
+                  </button>
+                </motion.div>
               </div>
+
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      <AnimatePresence>
+        {chatTarget && (
+          <UserChat
+            ownerId={chatTarget.ownerId}
+            ownerName={chatTarget.ownerName}
+            onClose={() => setChatTarget(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

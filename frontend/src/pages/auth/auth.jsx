@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, User, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import axiosInstance from "../../api/baseUrl";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setCredential } from "../../redux/slice/AuthSlice";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 
 const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -19,49 +19,86 @@ const Auth = () => {
     email: "",
     password: "",
   });
+  const isSubmitting = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    e.stopPropagation();
+
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
     setIsLoading(true);
 
+    if (isSignUp) {
+      // 1. Email structure validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email)) {
+        toast.error("Please enter a valid email address.");
+        setIsLoading(false);
+        isSubmitting.current = false;
+        return;
+      }
+
+      // 2. Email domain validation
+      const allowedDomains = ["gmail.com", "yahoo.com", "outlook.com"];
+      const emailParts = formData.email.split("@");
+      const domain = emailParts[emailParts.length - 1]?.toLowerCase();
+      if (!allowedDomains.includes(domain)) {
+        toast.error("Only Gmail, Yahoo, and Outlook email addresses are allowed (e.g., @gmail.com, @yahoo.com, @outlook.com).");
+        setIsLoading(false);
+        isSubmitting.current = false;
+        return;
+      }
+
+      // 3. Password complexity validation
+      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_]).{8,}$/;
+      if (!passwordRegex.test(formData.password)) {
+        toast.error("Password must be at least 8 characters long and include one uppercase letter, one lowercase letter, one number, and one special character.");
+        setIsLoading(false);
+        isSubmitting.current = false;
+        return;
+      }
+    }
+
     try {
-      // Dynamic endpoint based on sign up or login
       const endpoint = isSignUp ? "/auth/register" : "/auth/login";
-      
-      // Only send name if it's sign up
-      const payload = isSignUp 
+
+      const payload = isSignUp
         ? formData
         : { email: formData.email, password: formData.password };
 
       const response = await axiosInstance.post(endpoint, payload);
 
-      // Show success message
       toast.success(
-        response.data.message || 
+        response.data.message ||
         (isSignUp ? "Account created successfully!" : "Login successful!")
       );
 
-      const token = response.data.token;
+      if (!isSignUp) {
+        const token = response.data.token;
+        if (token) {
+          localStorage.setItem("token", token);
+        }
 
-      if (token) {
-        localStorage.setItem("token", token);
+        dispatch(setCredential({ user: response.data.user }));
+
+        if (response.data.user.role === "admin") {
+          router("/dashboard");
+        } else if (response.data.user.role === "owner") {
+          router("/owner");
+        } else {
+          router("/");
+        }
+      } else {
+        setIsSignUp(false);
       }
-
-      dispatch(setCredential({ user: response.data.user }));
-      
-      // Navigate to dashboard
-     if(response.data.user.role === "admin" || response.data.user.role === "hotelOwner"){
-       router("/dashboard");
-     }else{
-        router("/");
-     }
     } catch (error) {
-      // Show error message
       toast.error(
-        error.response?.data?.message || 
+        error.response?.data?.message ||
         (isSignUp ? "Registration failed" : "Login failed")
       );
     } finally {
+      isSubmitting.current = false;
       setIsLoading(false);
     }
   };
@@ -77,8 +114,8 @@ const Auth = () => {
           className="w-full max-w-md"
         >
           {/* Back to Home */}
-          <a 
-            href="/" 
+          <a
+            href="/"
             className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-8 text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -98,14 +135,14 @@ const Auth = () => {
               {isSignUp ? "Create Account" : "Welcome Back"}
             </h1>
             <p className="text-gray-600">
-              {isSignUp 
-                ? "Join us to experience luxury like never before." 
+              {isSignUp
+                ? "Join us to experience luxury like never before."
                 : "Sign in to access your bookings and preferences."}
             </p>
           </div>
 
           {/* Form */}
-          <div className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {isSignUp && (
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-gray-900">
@@ -177,14 +214,14 @@ const Auth = () => {
               </div>
             )}
 
-            <button 
-              onClick={handleSubmit}
+            <button
+              type="submit"
               disabled={isLoading}
               className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-gradient-to-r from-amber-400 to-amber-600 text-white hover:from-amber-500 hover:to-amber-700 shadow-lg h-11 px-8 w-full"
             >
               {isLoading ? "Please wait..." : (isSignUp ? "Create Account" : "Sign In")}
             </button>
-          </div>
+          </form>
 
           {/* Toggle */}
           <div className="mt-8 text-center">
@@ -215,7 +252,7 @@ const Auth = () => {
         {/* Decorative circles */}
         <div className="absolute top-1/4 right-1/4 w-64 h-64 rounded-full bg-amber-500/10 blur-3xl" />
         <div className="absolute bottom-1/4 left-1/4 w-96 h-96 rounded-full bg-amber-500/5 blur-3xl" />
-        
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -226,7 +263,7 @@ const Auth = () => {
             Luxury Awaits You
           </h2>
           <p className="text-gray-300 text-lg leading-relaxed">
-            Experience world-class hospitality with personalized service, 
+            Experience world-class hospitality with personalized service,
             exquisite dining, and unforgettable moments at Oasis Gateways.
           </p>
 

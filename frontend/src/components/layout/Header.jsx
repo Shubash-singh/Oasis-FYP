@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../../redux/slice/AuthSlice";
 import { Menu, X, User, LogIn, LogOut, User2 } from "lucide-react";
+import useLogout from "../../hooks/useLogout";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -10,6 +11,7 @@ const Header = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const handleLogout = useLogout();
   
   // Get auth state from Redux
   const { user, isAuthenticated } = useSelector((state) => state.auth);
@@ -18,12 +20,14 @@ const Header = () => {
 
   const navLinks = [
     { name: "Home", path: "/" },
-    { name: "Rooms", path: "/rooms" }
+    { name: "Rooms", path: "/rooms" },
+    // ...(!isAuthenticated ? [{ name: "Owner Panel", path: "/owner" }] : [])
   ];
 
   // Additional nav links for authenticated users
   const authNavLinks = [
-    { name: "Dashboard", path: "/dashboard" },
+    ...(user?.role === "admin" ? [{ name: "Dashboard", path: "/dashboard" }] : []),
+    ...(user?.role === "owner" ? [{ name: "Owner Panel", path: "/owner" }] : []),
     { name: "My Bookings", path: "/bookings" },
     { name: "Profile", path: "/profile" },
   ];
@@ -58,8 +62,7 @@ const Header = () => {
   }, [location.pathname]);
 
   const handleSignOut = () => {
-    dispatch(logout());
-    navigate("/");
+    handleLogout();
     setIsMenuOpen(false);
   };
 

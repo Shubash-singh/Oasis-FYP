@@ -1,14 +1,15 @@
 import { BedDouble, CalendarDays, Users, TrendingUp, User, LogOut, Building2 } from "lucide-react";
+import { useSelector } from "react-redux";
+import useLogout from "../../hooks/useLogout";
 
 export function AdminSidebar({ activePage = "dashboard" }) {
-  const handleLogout = () => {
-    console.log("Logging out...");
-    window.location.href = "/auth";
-  };
+  const { user } = useSelector((state) => state.auth);
+  const handleLogout = useLogout();
 
+  console.log(user);
   const navItems = [
     { id: "dashboard", href: "/dashboard", icon: TrendingUp, label: "Dashboard" },
-    { id: "rooms", href: "/admin/rooms", icon: BedDouble, label: "Rooms" },
+    // { id: "rooms", href: "/admin/rooms", icon: BedDouble, label: "Rooms" },
     { id: "guests", href: "/admin/guests", icon: Users, label: "Guests" },
     { id: "hotel-owners", href: "/admin/hotel-owners", icon: Building2, label: "Hotel Owners" },
   ];
@@ -31,8 +32,8 @@ export function AdminSidebar({ activePage = "dashboard" }) {
               key={item.id}
               href={item.href}
               className={`flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors ${isActive
-                  ? "text-white bg-[#C9A962]"
-                  : "text-gray-700 hover:bg-gray-100"
+                ? "text-white bg-[#C9A962]"
+                : "text-gray-700 hover:bg-gray-100"
                 }`}
             >
               <Icon size={20} />
@@ -50,8 +51,8 @@ export function AdminSidebar({ activePage = "dashboard" }) {
               <User size={20} className="text-white" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-gray-900">Admin User</p>
-              <p className="text-xs text-gray-500">admin@oasisgateways.com</p>
+              <p className="text-sm font-semibold text-gray-900">{user?.name}</p>
+              <p className="text-xs text-gray-500">{user?.email}</p>
             </div>
           </div>
           <div className="flex gap-2 mt-4">

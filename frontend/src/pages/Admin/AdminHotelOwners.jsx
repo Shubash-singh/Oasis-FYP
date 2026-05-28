@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { BedDouble, CalendarDays, Users, TrendingUp, User, LogOut, Search, CheckCircle, XCircle, Eye, Building2, Mail, Phone, MapPin, Clock, Image as ImageIcon } from "lucide-react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -17,11 +18,13 @@ import {
 } from "@/components/ui/select";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import { AdminSidebar } from "../../components/admin/AdminSidebar";
+import useLogout from "../../hooks/useLogout";
 import { getAllApplications, approveApplication, declineApplication } from "../../services/hotelApplicationService";
 import { toast } from "react-toastify";
 import Pagination from "@/components/ui/Pagination";
 
 export default function AdminHotelOwners() {
+  const { user } = useSelector((state) => state.auth);
   const [owners, setOwners] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -142,10 +145,7 @@ export default function AdminHotelOwners() {
     return `http://localhost:5000${imagePath}`;
   };
 
-  const handleLogout = () => {
-    console.log("Logging out...");
-    window.location.href = "/auth";
-  };
+  const handleLogout = useLogout();
 
   const filteredOwners = owners.filter(owner => {
     const matchesSearch =
@@ -361,7 +361,7 @@ export default function AdminHotelOwners() {
                             </td>
                             <td className="py-4 px-4">
                               <span className="text-sm text-gray-700">
-                                {format(new Date(owner.application_date), "MMM dd, yyyy")}
+                                {owner.application_date ? format(new Date(owner.application_date), "MMM dd, yyyy") : "N/A"}
                               </span>
                             </td>
                             <td className="py-4 px-4">
@@ -452,10 +452,10 @@ export default function AdminHotelOwners() {
                   <div>
                     <p className="text-sm font-semibold capitalize">Application Status: {selectedOwner.status}</p>
                     {selectedOwner.approved_date && (
-                      <p className="text-xs mt-1">Approved on {format(new Date(selectedOwner.approved_date), "MMMM dd, yyyy 'at' h:mm a")}</p>
+                      <p className="text-xs mt-1">Approved on {selectedOwner.approved_date ? format(new Date(selectedOwner.approved_date), "MMMM dd, yyyy 'at' h:mm a") : "N/A"}</p>
                     )}
                     {selectedOwner.declined_date && (
-                      <p className="text-xs mt-1">Declined on {format(new Date(selectedOwner.declined_date), "MMMM dd, yyyy 'at' h:mm a")}</p>
+                      <p className="text-xs mt-1">Declined on {selectedOwner.declined_date ? format(new Date(selectedOwner.declined_date), "MMMM dd, yyyy 'at' h:mm a") : "N/A"}</p>
                     )}
                   </div>
                   {selectedOwner.status === "pending" && (
@@ -565,7 +565,7 @@ export default function AdminHotelOwners() {
               {/* Application Date */}
               <div className="border-t border-gray-200 pt-6">
                 <p className="text-xs text-gray-500">
-                  Application submitted on {format(new Date(selectedOwner.application_date), "MMMM dd, yyyy 'at' h:mm a")}
+                  Application submitted on {selectedOwner.application_date ? format(new Date(selectedOwner.application_date), "MMMM dd, yyyy 'at' h:mm a") : "N/A"}
                 </p>
               </div>
             </div>

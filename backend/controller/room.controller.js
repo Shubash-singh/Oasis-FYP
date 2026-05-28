@@ -1,5 +1,15 @@
 import Room from "../models/room.model.js";
 import Hotel from "../models/hotel.model.js";
+import {
+  parseBookingDates,
+  getHotelRoomCapacity,
+  getBookedCountForDates,
+  getRoomsRemainingForDates,
+  isHotelPackedForDates,
+  isRoomAvailableForDates,
+  autoCheckoutExpiredBookings,
+  syncHotelAvailableRooms,
+} from "../utils/availability.js";
 
 // Get Owner's Rooms
 export const getOwnerRooms = async (req, res) => {
@@ -290,9 +300,8 @@ export const getPublicRooms = async (req, res) => {
       limit = 12
     } = req.query;
 
-    // Build query - only show available rooms from active hotels
+    // Show active rooms from active hotels (availability is date-based at booking time)
     let query = { 
-      is_available: true,
       status: 'active'
     };
 
@@ -378,10 +387,8 @@ export const getHotelRooms = async (req, res) => {
       });
     }
 
-    // Get available rooms for the hotel
     const rooms = await Room.find({ 
       hotel_id: hotelId,
-      is_available: true,
       status: 'active'
     }).sort({ room_type: 1, price_per_night: 1 });
 
@@ -414,7 +421,6 @@ export const getPublicRoomById = async (req, res) => {
 
     const room = await Room.findOne({ 
       _id: id, 
-      is_available: true, 
       status: 'active' 
     }).populate({
       path: 'hotel_id',
@@ -449,6 +455,89 @@ export const getPublicRoomById = async (req, res) => {
     });
   }
 };
+// Check room/hotel availability for a date range (public)
+export const checkRoomAvailability = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { check_in, check_out } = req.query;
+
+    const room = await Room.findById(id).populate({
+      path: "hotel_id",
+      select: "hotel_name total_rooms available_rooms status",
+      match: { status: "active" },
+    });
+
+    if (!room || !room.hotel_id) {
+      return res.status(404).json({
+        success: false,
+        message: "Room not found",
+      });
+    }
+
+    if (!check_in || !check_out) {
+      const capacity = await getHotelRoomCapacity(room.hotel_id._id);
+      return res.status(200).json({
+        success: true,
+        data: {
+          room_available: true,
+          hotel_capacity: capacity,
+          hotel_available_rooms: room.hotel_id.available_rooms,
+        },
+      });
+    }
+
+    const { checkInDate, checkOutDate, error: dateError } = parseBookingDates(
+      check_in,
+      check_out
+    );
+    if (dateError) {
+      return res.status(400).json({ success: false, message: dateError });
+    }
+
+    await autoCheckoutExpiredBookings(room.hotel_id._id);
+
+    const hotelCapacity = await getHotelRoomCapacity(room.hotel_id._id);
+    const bookedCount = await getBookedCountForDates(
+      room.hotel_id._id,
+      checkInDate,
+      checkOutDate
+    );
+    const roomsRemaining = await getRoomsRemainingForDates(
+      room.hotel_id._id,
+      checkInDate,
+      checkOutDate
+    );
+    const roomsPacked = await isHotelPackedForDates(
+      room.hotel_id._id,
+      checkInDate,
+      checkOutDate
+    );
+    const roomAvailable = await isRoomAvailableForDates(room._id, checkInDate, checkOutDate);
+    const hotelHasAvailability = !roomsPacked;
+
+    await syncHotelAvailableRooms(room.hotel_id._id, checkInDate, checkOutDate);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        room_available: roomAvailable || hotelHasAvailability,
+        hotel_has_availability: hotelHasAvailability,
+        rooms_packed: roomsPacked,
+        hotel_capacity: hotelCapacity,
+        rooms_booked_for_dates: bookedCount,
+        rooms_remaining: roomsRemaining,
+        hotel_available_rooms: roomsRemaining,
+      },
+    });
+  } catch (error) {
+    console.error("Check room availability error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
 // Get All Rooms (Admin)
 export const getAllRooms = async (req, res) => {
   try {

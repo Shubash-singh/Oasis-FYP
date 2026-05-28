@@ -121,7 +121,7 @@ export default function UserChat({ ownerId, ownerName, onClose }) {
                                     }`}>
                                     <p>{msg.message}</p>
                                     <p className={`text-[8px] mt-1 ${isOwn ? "text-white/70" : "text-gray-400"}`}>
-                                        {format(new Date(msg.createdAt), "HH:mm")}
+                                        {msg.createdAt ? format(new Date(msg.createdAt), "HH:mm") : ""}
                                     </p>
                                 </div>
                             </div>

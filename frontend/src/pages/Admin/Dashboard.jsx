@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { BedDouble, CalendarDays, Users, DollarSign, TrendingUp, Clock, User, LogOut, Settings } from "lucide-react";
 import { format } from "date-fns";
 import { NotificationDropdown } from "../../components/admin/NotificationDropdown";
 import { AdminSidebar } from "../../components/admin/AdminSidebar";
+import useLogout from "../../hooks/useLogout";
 import * as hotelApplicationService from "../../services/hotelApplicationService";
 import adminService from "../../services/adminService";
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
+  const { user } = useSelector((state) => state.auth);
   const [stats, setStats] = useState({
     totalRooms: 0,
     totalBookings: 0,
@@ -84,10 +87,7 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    console.log("Logging out...");
-    window.location.href = "/auth";
-  };
+  const handleLogout = useLogout();
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -100,9 +100,8 @@ export default function AdminDashboard() {
         {/* Header */}
         <header className="bg-white border-b border-gray-200 px-8 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-semibold text-gray-800">Dashboard</h2>
-              <p className="text-sm text-gray-500 mt-1">Welcome back! Here's what's happening today.</p>
+            <div className="flex-1 min-w-0">
+
             </div>
 
             <div className="flex items-center gap-4">
@@ -127,7 +126,7 @@ export default function AdminDashboard() {
               <div className="flex items-start justify-between relative z-10">
                 <div>
                   <p className="text-sm font-medium text-gray-500">Total Revenue</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-2">${stats.totalRevenue.toLocaleString()}</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">NRP {stats.totalRevenue.toLocaleString()}</p>
                   <p className="text-xs text-green-600 mt-2 font-medium flex items-center gap-1">
                     <TrendingUp size={12} /> +12.5% from last month
                   </p>
@@ -302,7 +301,7 @@ export default function AdminDashboard() {
                             {request.hotel_location}
                           </td>
                           <td className="py-4 px-4 text-gray-600 text-sm">
-                            {format(new Date(request.application_date), "MMM dd, yyyy")}
+                            {request.application_date ? format(new Date(request.application_date), "MMM dd, yyyy") : "N/A"}
                           </td>
                           <td className="py-4 px-4">
                             <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getStatusColor(request.status)}`}>

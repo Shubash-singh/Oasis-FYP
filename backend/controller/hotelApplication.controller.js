@@ -1,6 +1,8 @@
 import HotelApplication from "../models/hotelApplication.model.js";
 import Hotel from "../models/hotel.model.js";
 import User from "../models/user.model.js";
+import Notification from "../models/notification.model.js";
+import { sendNotification } from "../socket/socket.js";
 
 // Submit Hotel Application
 export const submitApplication = async (req, res) => {
@@ -282,6 +284,22 @@ export const approveApplication = async (req, res) => {
     application.created_hotel_id = hotel._id;
     await application.save();
 
+    // Notify Applicant about approval
+    try {
+        const notificationData = {
+          recipient: user._id,
+          type: "application",
+          title: "Application Approved!",
+          message: `Great news! Your application for "${application.hotel_name}" has been approved. You can now manage your hotel.`,
+          data: { applicationId: application._id, hotelId: hotel._id }
+        };
+        const notification = new Notification(notificationData);
+        await notification.save();
+        sendNotification(user._id, notification);
+    } catch (err) {
+        console.error("Error sending notification to applicant:", err);
+    }
+
     res.status(200).json({
       success: true,
       message: "Hotel application approved successfully",
@@ -338,6 +356,26 @@ export const declineApplication = async (req, res) => {
     application.declined_by = adminId;
     application.decline_reason = decline_reason;
     await application.save();
+
+    // Notify Applicant about decline
+    try {
+        // Find user by email from application
+        const user = await User.findOne({ email: application.email });
+        if (user) {
+            const notificationData = {
+              recipient: user._id,
+              type: "application",
+              title: "Application Status Update",
+              message: `Your application for "${application.hotel_name}" was declined. Reason: ${decline_reason}`,
+              data: { applicationId: application._id }
+            };
+            const notification = new Notification(notificationData);
+            await notification.save();
+            sendNotification(user._id, notification);
+        }
+    } catch (err) {
+        console.error("Error sending notification to applicant:", err);
+    }
 
     // TODO: Send decline notification email
 

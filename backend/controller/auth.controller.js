@@ -6,14 +6,37 @@ import jwt from "jsonwebtoken";
 export const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
-console.log(req.body);
     if (!name || !email || !password) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
+    // Email structure validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
+    }
+
+    // Email domain validation (only gmail.com, yahoo.com, outlook.com)
+    const allowedDomains = ["gmail.com", "yahoo.com", "outlook.com"];
+    const emailParts = email.split("@");
+    const domain = emailParts[emailParts.length - 1]?.toLowerCase();
+    if (!allowedDomains.includes(domain)) {
+      return res.status(400).json({ 
+        message: "Only Gmail, Yahoo, and Outlook email addresses are allowed (e.g., @gmail.com, @yahoo.com, @outlook.com)." 
+      });
+    }
+
+    // Password complexity validation (8+ characters, 1 uppercase, 1 lowercase, 1 number, 1 special char)
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({ 
+        message: "Password must be at least 8 characters long and include one uppercase letter, one lowercase letter, one number, and one special character." 
+      });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+      return res.status(400).json({ message: "Email is already registered. Please login or use a different email." });
     }
 
 

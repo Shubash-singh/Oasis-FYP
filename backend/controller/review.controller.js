@@ -1,5 +1,8 @@
 import Review from "../models/review.model.js";
 import Booking from "../models/booking.model.js";
+import Hotel from "../models/hotel.model.js";
+import Notification from "../models/notification.model.js";
+import { sendNotification } from "../socket/socket.js";
 
 export const createReview = async (req, res) => {
   try {
@@ -48,6 +51,25 @@ export const createReview = async (req, res) => {
     });
 
     await review.save();
+
+    // Notify Hotel Owner about new review
+    try {
+      const hotel = await Hotel.findById(effectiveHotelId);
+      if (hotel && hotel.owner_id) {
+        const notificationData = {
+          recipient: hotel.owner_id,
+          type: "review",
+          title: "New Review Received",
+          message: `Someone just left a ${rating}-star review for ${hotel.hotel_name}.`,
+          data: { reviewId: review._id, hotelId: hotel._id }
+        };
+        const notification = new Notification(notificationData);
+        await notification.save();
+        sendNotification(hotel.owner_id, notification);
+      }
+    } catch (err) {
+      console.error("Error sending notification to owner:", err);
+    }
 
     res.status(201).json({
       success: true,

@@ -4,9 +4,14 @@ import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import { AdminSidebar } from "../../components/admin/AdminSidebar";
+import useLogout from "../../hooks/useLogout";
 import Pagination from "@/components/ui/Pagination";
+import { useSelector } from "react-redux"; // Added useSelector import
+import bookingService from "../../services/bookingService";
+import { toast } from "sonner";
 
 export default function AdminGuests() {
+    const { user } = useSelector((state) => state.auth);
     const [guests, setGuests] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -18,127 +23,23 @@ export default function AdminGuests() {
     }, []);
 
     const fetchGuests = async () => {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        const mockGuests = [
-            {
-                id: "user-1",
-                full_name: "John Doe",
-                email: "john.doe@email.com",
-                phone: "+1 (555) 123-4567",
-                created_at: "2024-01-15T10:30:00",
-                booking_count: 3,
-                total_spent: 2250,
-            },
-            {
-                id: "user-2",
-                full_name: "Jane Smith",
-                email: "jane.smith@email.com",
-                phone: "+1 (555) 234-5678",
-                created_at: "2024-02-20T14:20:00",
-                booking_count: 5,
-                total_spent: 4800,
-            },
-            {
-                id: "user-3",
-                full_name: "Mike Johnson",
-                email: "mike.johnson@email.com",
-                phone: "+1 (555) 345-6789",
-                created_at: "2024-03-10T09:15:00",
-                booking_count: 2,
-                total_spent: 1800,
-            },
-            {
-                id: "user-4",
-                full_name: "Sarah Williams",
-                email: "sarah.williams@email.com",
-                phone: "+1 (555) 456-7890",
-                created_at: "2024-04-05T16:45:00",
-                booking_count: 1,
-                total_spent: 720,
-            },
-            {
-                id: "user-5",
-                full_name: "David Brown",
-                email: "david.brown@email.com",
-                phone: "+1 (555) 567-8901",
-                created_at: "2024-05-12T11:00:00",
-                booking_count: 4,
-                total_spent: 3200,
-            },
-            {
-                id: "user-6",
-                full_name: "Emily Davis",
-                email: "emily.davis@email.com",
-                phone: "+1 (555) 678-9012",
-                created_at: "2024-06-18T13:30:00",
-                booking_count: 2,
-                total_spent: 1500,
-            },
-            {
-                id: "user-7",
-                full_name: "Robert Martinez",
-                email: "robert.martinez@email.com",
-                phone: "+1 (555) 789-0123",
-                created_at: "2024-07-22T08:20:00",
-                booking_count: 1,
-                total_spent: 900,
-            },
-            {
-                id: "user-8",
-                full_name: "Lisa Anderson",
-                email: "lisa.anderson@email.com",
-                phone: "+1 (555) 890-1234",
-                created_at: "2024-08-30T15:10:00",
-                booking_count: 6,
-                total_spent: 5400,
-            },
-            {
-                id: "user-9",
-                full_name: "James Wilson",
-                email: "james.wilson@email.com",
-                phone: "+1 (555) 901-2345",
-                created_at: "2024-09-14T10:45:00",
-                booking_count: 3,
-                total_spent: 2100,
-            },
-            {
-                id: "user-10",
-                full_name: "Jennifer Taylor",
-                email: "jennifer.taylor@email.com",
-                phone: "+1 (555) 012-3456",
-                created_at: "2024-10-08T12:00:00",
-                booking_count: 2,
-                total_spent: 1600,
-            },
-            {
-                id: "user-11",
-                full_name: "Michael Garcia",
-                email: "michael.garcia@email.com",
-                phone: "+1 (555) 123-4568",
-                created_at: "2024-11-25T09:30:00",
-                booking_count: 1,
-                total_spent: 450,
-            },
-            {
-                id: "user-12",
-                full_name: "Amanda Moore",
-                email: "amanda.moore@email.com",
-                phone: "+1 (555) 234-5679",
-                created_at: "2024-12-10T14:50:00",
-                booking_count: 7,
-                total_spent: 6300,
-            },
-        ];
-
-        setGuests(mockGuests);
-        setIsLoading(false);
+        try {
+            setIsLoading(true);
+            const response = await bookingService.getAdminGuests();
+            if (response.success) {
+                setGuests(response.data || []);
+            } else {
+                toast.error(response.message || "Failed to fetch guests");
+            }
+        } catch (error) {
+            console.error("Error fetching guests:", error);
+            toast.error("An error occurred while fetching guests");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     const filteredGuests = guests.filter(guest =>
         guest.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -160,8 +61,8 @@ export default function AdminGuests() {
 
     // Calculate statistics
     const totalGuests = guests.length;
-    const totalRevenue = guests.reduce((sum, guest) => sum + guest.total_spent, 0);
-    const totalBookings = guests.reduce((sum, guest) => sum + guest.booking_count, 0);
+    const totalRevenue = guests.reduce((sum, guest) => sum + (guest.total_spent || 0), 0);
+    const totalBookings = guests.reduce((sum, guest) => sum + (guest.booking_count || 0), 0);
     const avgSpending = totalGuests > 0 ? totalRevenue / totalGuests : 0;
 
     return (
@@ -175,9 +76,8 @@ export default function AdminGuests() {
                 {/* Header */}
                 <header className="bg-white border-b border-gray-200 px-8 py-4">
                     <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-2xl font-semibold text-gray-800">Guest Management</h2>
-                            <p className="text-sm text-gray-500 mt-1">View and manage guest profiles</p>
+                        <div className="flex-1 min-w-0">
+
                         </div>
 
                         <div className="flex items-center gap-4">
@@ -225,7 +125,7 @@ export default function AdminGuests() {
                                 <div>
                                     <p className="text-sm font-medium text-gray-500">Total Revenue</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">
-                                        ${totalRevenue.toLocaleString()}
+                                        NRP {totalRevenue.toLocaleString()}
                                     </p>
                                 </div>
                                 <div className="p-3 bg-green-50 rounded-lg">
@@ -239,7 +139,7 @@ export default function AdminGuests() {
                                 <div>
                                     <p className="text-sm font-medium text-gray-500">Avg. Spending</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">
-                                        ${Math.round(avgSpending).toLocaleString()}
+                                        NRP {Math.round(avgSpending).toLocaleString()}
                                     </p>
                                 </div>
                                 <div className="p-3 bg-orange-50 rounded-lg">
@@ -333,7 +233,7 @@ export default function AdminGuests() {
                                                             <div className="flex items-center gap-2">
                                                                 <Calendar className="h-4 w-4 text-gray-400" />
                                                                 <span className="text-sm text-gray-700">
-                                                                    {format(new Date(guest.created_at), "MMM dd, yyyy")}
+                                                                    {guest.created_at ? format(new Date(guest.created_at), "MMM dd, yyyy") : "N/A"}
                                                                 </span>
                                                             </div>
                                                         </td>
@@ -344,7 +244,7 @@ export default function AdminGuests() {
                                                         </td>
                                                         <td className="py-4 px-4 text-right">
                                                             <span className="text-sm font-bold text-gray-900">
-                                                                ${guest.total_spent.toLocaleString()}
+                                                                NRP {guest.total_spent.toLocaleString()}
                                                             </span>
                                                         </td>
                                                     </tr>

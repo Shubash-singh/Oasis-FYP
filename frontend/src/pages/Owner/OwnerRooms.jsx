@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Building2, TrendingUp, BedDouble, CalendarCheck, User, LogOut, Plus, Pencil, Trash2, Search, AlertCircle, Upload, X, Image as ImageIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,10 +23,12 @@ import { toast } from "sonner";
 import { getOwnerRooms, createRoom, updateRoom, deleteRoom } from "@/services/roomService";
 import OwnerNav from "@/components/owner/OwnerNav";
 import Pagination from "@/components/ui/Pagination";
+import useLogout from "../../hooks/useLogout";
 
 const API_BASE_URL = "http://localhost:5000";
 
 export default function OwnerRooms() {
+    const { user } = useSelector((state) => state.auth);
     const [rooms, setRooms] = useState([]);
     const [hotel, setHotel] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -181,10 +184,7 @@ export default function OwnerRooms() {
         });
     };
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     const getImageUrl = (room) => {
         if (room.primary_image) {
@@ -232,9 +232,9 @@ export default function OwnerRooms() {
                                 <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                     <User size={20} className="text-white" />
                                 </div>
-                                <div className="flex-1">
-                                    <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                    <p className="text-xs text-gray-500">owner@hotel.com</p>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                    <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                                 </div>
                             </div>
                             <button
@@ -282,9 +282,9 @@ export default function OwnerRooms() {
                             <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                 <User size={20} className="text-white" />
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                <p className="text-xs text-gray-500">owner@hotel.com</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                             </div>
                         </div>
                         <button
@@ -455,7 +455,7 @@ export default function OwnerRooms() {
 
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label className="text-sm font-medium text-gray-700">Price per Night ($)</Label>
+                                                    <Label className="text-sm font-medium text-gray-700">Price per Night (NRP)</Label>
                                                     <Input
                                                         type="number"
                                                         value={formData.price_per_night}
@@ -603,7 +603,7 @@ export default function OwnerRooms() {
                                                                     </span>
                                                                 </td>
                                                                 <td className="py-4 px-4">
-                                                                    <span className="font-semibold text-gray-900">${room.price_per_night}</span>
+                                                                    <span className="font-semibold text-gray-900">NRP {room.price_per_night}</span>
                                                                     <span className="text-gray-500 text-sm">/night</span>
                                                                 </td>
                                                                 <td className="py-4 px-4">

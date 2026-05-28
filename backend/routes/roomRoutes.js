@@ -9,6 +9,7 @@ import {
   getPublicRooms,
   getHotelRooms,
   getPublicRoomById,
+  checkRoomAvailability,
   getAllRooms
 } from "../controller/room.controller.js";
 import { auth } from "../middleware/authMiddleware.js";
@@ -17,6 +18,7 @@ import { roomUpload } from "../middleware/uploadMiddleWare.js";
 // Public routes - Browse rooms
 router.get("/", getPublicRooms);
 router.get("/hotel/:hotelId", getHotelRooms);
+router.get("/:id/availability", checkRoomAvailability);
 router.get("/:id", getPublicRoomById);
 
 // Owner routes - Require authentication

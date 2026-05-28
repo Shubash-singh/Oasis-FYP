@@ -31,7 +31,7 @@ export function OwnerLayout({ children }) {
         <main className="flex-1 overflow-auto">
           <header className="sticky top-0 z-10 h-14 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center px-6">
             <SidebarTrigger className="lg:hidden" />
-          </header>x
+          </header>
           <div className="p-6">
             {children}
           </div>

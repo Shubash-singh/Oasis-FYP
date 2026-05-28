@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import {
     Sidebar,
@@ -25,6 +25,7 @@ import {
     Users,
 } from "lucide-react";
 import { logout } from "../../redux/slice/AuthSlice";
+import useLogout from "../../hooks/useLogout";
 
 
 const menuItems = [
@@ -40,7 +41,9 @@ const menuItems = [
 
 export function OwnerSidebar() {
     const location = useLocation();
+    const navigate = useNavigate();
     const dispatch = useDispatch();
+    const handleLogout = useLogout();
     const { user } = useSelector((state) => state.auth);
 
 
@@ -89,15 +92,19 @@ export function OwnerSidebar() {
                     </div>
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">
+                            {user?.name || "Hotel Owner"}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
                             {user?.email}
                         </p>
-                        <p className="text-xs text-muted-foreground">Hotel Owner</p>
                     </div>
                 </div>
                 <Button
                     variant="outline"
                     className="w-full justify-start"
-                    onClick={() => dispatch(logout())}
+                    onClick={() => {
+                        handleLogout();
+                    }}
                 >
                     <LogOut className="h-4 w-4 mr-2" />
                     Sign Out

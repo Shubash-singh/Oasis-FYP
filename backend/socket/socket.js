@@ -13,7 +13,7 @@ const io = new Server(server, {
 });
 
 export const getReceiverSocketId = (receiverId) => {
-  return userSocketMap[receiverId];
+  return userSocketMap[receiverId?.toString()];
 };
 
 const userSocketMap = {}; // {userId: socketId}
@@ -50,5 +50,12 @@ io.on("connection", (socket) => {
     io.emit("getOnlineUsers", Object.keys(userSocketMap));
   });
 });
+
+export const sendNotification = (recipientId, notificationData) => {
+  const receiverSocketId = getReceiverSocketId(recipientId);
+  if (receiverSocketId) {
+    io.to(receiverSocketId).emit("newNotification", notificationData);
+  }
+};
 
 export { app, io, server };

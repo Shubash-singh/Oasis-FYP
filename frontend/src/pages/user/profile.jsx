@@ -231,7 +231,7 @@ export default function CustomerProfile() {
                                             <CreditCard className="h-5 w-5 text-[#C5A059]" />
                                         </div>
                                         <div>
-                                            <p className="text-xl font-bold text-gray-900">${stats.totalSpent.toLocaleString()}</p>
+                                            <p className="text-xl font-bold text-gray-900">NRP {stats.totalSpent.toLocaleString()}</p>
                                             <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Invested</p>
                                         </div>
                                     </CardContent>

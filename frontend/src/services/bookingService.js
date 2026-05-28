@@ -94,6 +94,37 @@ const getOwnerGuests = async () => {
   return response.data;
 };
 
+// Get all unique guests (Admin)
+const getAdminGuests = async () => {
+  const token = localStorage.getItem("token");
+  const response = await axios.get(`${API_URL}/admin/guests`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+};
+
+const initiatePayment = async (paymentData) => {
+  const token = localStorage.getItem("token");
+  const response = await axios.post("http://localhost:5000/api/payments/initiate", paymentData, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+};
+
+const verifyPayment = async (pidx) => {
+  const token = localStorage.getItem("token");
+  const response = await axios.post("http://localhost:5000/api/payments/verify", { pidx }, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+};
+
 const bookingService = {
   createBooking,
   getMyBookings,
@@ -103,6 +134,10 @@ const bookingService = {
   cancelBooking,
   getAllBookings,
   getOwnerGuests,
+  getAdminGuests,
+  initiatePayment,
+  verifyPayment,
 };
+
 
 export default bookingService;

@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Building2, TrendingUp, BedDouble, CalendarCheck, User, LogOut, Mail, Phone, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NotificationDropdown } from "@/components/admin/NotificationDropdown";
 import OwnerNav from "@/components/owner/OwnerNav";
 
+import useLogout from "../../hooks/useLogout";
+
 export default function OwnerProfile() {
+    const { user } = useSelector((state) => state.auth);
     const [profile, setProfile] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -67,10 +71,7 @@ export default function OwnerProfile() {
         }
     };
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     return (
         <div className="flex h-screen bg-gray-50">
@@ -89,9 +90,9 @@ export default function OwnerProfile() {
                             <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                 <User size={20} className="text-white" />
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                <p className="text-xs text-gray-500">owner@hotel.com</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                             </div>
                         </div>
                         <button

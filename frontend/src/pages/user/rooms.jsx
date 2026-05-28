@@ -8,6 +8,7 @@ import {
 import Header from "../../components/layout/Header";
 import { getPublicRooms } from "@/services/roomService";
 import UserChat from "../../components/chat/UserChat";
+import Footer from "../../components/layout/Footer";
 
 const API_BASE_URL = "http://localhost:5000";
 
@@ -231,9 +232,9 @@ const Rooms = () => {
                             <SelectTrigger className="w-44"><SelectValue placeholder="All Prices" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Prices</SelectItem>
-                                <SelectItem value="budget">Under $200</SelectItem>
-                                <SelectItem value="moderate">$200 - $400</SelectItem>
-                                <SelectItem value="luxury">$400+</SelectItem>
+                                <SelectItem value="budget">Under NRP 200</SelectItem>
+                                <SelectItem value="moderate">NRP 200 - NRP 400</SelectItem>
+                                <SelectItem value="luxury">NRP 400+</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -264,7 +265,7 @@ const Rooms = () => {
                                         <img src={getImageUrl(room)} alt={room.room_type} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                                         <div className="absolute top-4 right-4">
                                             <span className="px-3 py-1 bg-primary text-primary-foreground text-xs font-semibold rounded-full shadow-sm">
-                                                From ${room.price_per_night}/night
+                                                From NRP {room.price_per_night}/night
                                             </span>
                                         </div>
                                         {room.hotel_id && (
@@ -369,7 +370,7 @@ const Rooms = () => {
                             </button>
                             <div className="absolute top-4 left-4">
                                 <span className="px-4 py-2 bg-[#C5A059] text-white text-sm font-semibold rounded-full shadow-lg">
-                                    ${selectedRoom.price_per_night}/night
+                                    NRP {selectedRoom.price_per_night}/night
                                 </span>
                             </div>
                             {selectedRoom.hotel_id && (
@@ -449,6 +450,7 @@ const Rooms = () => {
                     </div>
                 )}
             </Modal>
+            <Footer/>
         </div>
     );
 };

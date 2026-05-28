@@ -16,7 +16,7 @@ const Footer = () => {
             <p className="text-secondary-foreground/70 text-sm leading-relaxed mb-6">
               Experience luxury redefined. Our commitment to excellence ensures every stay is memorable.
             </p>
-            <div className="flex gap-4">
+            <div className="flex gap-4 mb-6">
               <a href="#" className="text-secondary-foreground/60 hover:text-primary transition-colors">
                 <Facebook className="w-5 h-5" />
               </a>
@@ -30,6 +30,12 @@ const Footer = () => {
                 <Linkedin className="w-5 h-5" />
               </a>
             </div>
+            <Link 
+              to="/hotel-application" 
+              className="inline-flex items-center justify-center px-4 py-2 border border-primary text-primary hover:bg-primary hover:text-secondary-foreground transition-all rounded-md text-sm font-medium"
+            >
+              Register Your Hotel
+            </Link>
           </div>
 
           {/* Quick Links */}

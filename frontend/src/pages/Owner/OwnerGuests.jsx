@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { BedDouble, CalendarDays, Users, TrendingUp, User, LogOut, Search, Mail, Phone, CalendarDays as Calendar } from "lucide-react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,10 @@ import bookingService from "@/services/bookingService";
 import { toast } from "sonner";
 import OwnerNav from "../../components/owner/OwnerNav";
 
+import useLogout from "../../hooks/useLogout";
+
 export default function OwnerGuests() {
+    const { user } = useSelector((state) => state.auth);
     const [guests, setGuests] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -58,10 +62,7 @@ export default function OwnerGuests() {
     const totalBookings = guests.reduce((sum, guest) => sum + (guest.booking_count || 0), 0);
     const avgSpending = totalGuests > 0 ? totalRevenue / totalGuests : 0;
 
-    const handleLogout = () => {
-        console.log("Logging out...");
-        window.location.href = "/auth";
-    };
+    const handleLogout = useLogout();
 
     return (
         <div className="flex h-screen bg-gray-50">
@@ -80,9 +81,9 @@ export default function OwnerGuests() {
                             <div className="p-2 bg-[#C9A962] rounded-full flex items-center justify-center">
                                 <User size={20} className="text-white" />
                             </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-gray-900">Hotel Owner</p>
-                                <p className="text-xs text-gray-500">owner@hotel.com</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Hotel Owner"}</p>
+                                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                             </div>
                         </div>
                         <button
@@ -151,7 +152,7 @@ export default function OwnerGuests() {
                                 <div>
                                     <p className="text-sm font-medium text-gray-500">Total Revenue</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">
-                                        ${totalRevenue.toLocaleString()}
+                                        NRP {totalRevenue.toLocaleString()}
                                     </p>
                                 </div>
                                 <div className="p-3 bg-green-50 rounded-lg">
@@ -165,7 +166,7 @@ export default function OwnerGuests() {
                                 <div>
                                     <p className="text-sm font-medium text-gray-500">Avg. Spending</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">
-                                        ${Math.round(avgSpending).toLocaleString()}
+                                        NRP {Math.round(avgSpending).toLocaleString()}
                                     </p>
                                 </div>
                                 <div className="p-3 bg-orange-50 rounded-lg">
@@ -270,7 +271,7 @@ export default function OwnerGuests() {
                                                         </td>
                                                         <td className="py-4 px-4 text-right">
                                                             <span className="text-sm font-bold text-gray-900">
-                                                                ${guest.total_spent.toLocaleString()}
+                                                                NRP {guest.total_spent.toLocaleString()}
                                                             </span>
                                                         </td>
                                                     </tr>
